@@ -1,0 +1,4 @@
+title = "finsync gitleaks config"
+
+[extend]
+useDefault = true

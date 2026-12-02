@@ -1,0 +1,69 @@
+# finsync
+
+Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
+
+> **Status:** early development (stage 0 — repository skeleton).
+
+## Highlights
+
+- **Provider abstraction** — all bank access goes through a `BankProvider` interface; a deterministic demo provider lets you run everything without a bank account.
+- **Local-first** — data stays in a local SQLite database outside the repository; secrets live in the macOS Keychain.
+- **Privacy by design** — anything sent to a language model passes through a single anonymization layer; raw API responses never leave the database.
+- **Money as integers** — amounts are stored as signed integers in minor units plus a currency code.
+
+## Requirements
+
+- macOS (Keychain and launchd integration)
+- Python 3.15 and [uv](https://docs.astral.sh/uv/)
+- [gitleaks](https://github.com/gitleaks/gitleaks) for the pre-commit secret scan
+
+## Quick start (demo mode)
+
+```bash
+cd backend
+uv sync
+uv run finsync config
+```
+
+Demo data, sync and reports arrive in the next stages.
+
+## Configuration
+
+Copy `.env.example` to `.env` in the repository root. The `.env` file holds paths and flags only; secrets go to the Keychain:
+
+```bash
+uv run finsync secret set anthropic_api_key
+uv run finsync secret status
+```
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DEMO_MODE` | `true` | Use the demo provider instead of a real bank |
+| `DATABASE_PATH` | `~/Library/Application Support/finsync/finsync.db` | SQLite database location |
+| `EB_APP_ID` | — | Enable Banking application ID |
+| `EB_PRIVATE_KEY_PATH` | — | Path to the RSA private key (`chmod 600`, outside the repo) |
+| `EB_REDIRECT_URL` | `http://localhost:8765/callback` | OAuth redirect handled by `finsync connect` |
+| `LLM_MODEL` | `claude-haiku-5-5` | Model used for optional LLM categorization |
+
+## Development
+
+```bash
+cd backend
+uv sync
+uv run pre-commit install
+uv run ruff check . && uv run ruff format --check .
+uv run mypy
+uv run pytest
+```
+
+Pre-commit runs gitleaks, ruff and mypy on every commit. CI runs the same checks on GitHub Actions.
+
+## Security
+
+- No real financial data, API responses or secrets are committed; gitleaks guards every commit and CI run.
+- Bank access is read-only; payment initiation is out of scope.
+- The MCP server runs locally over stdio and is never exposed to the network.
+
+## License
+
+[MIT](LICENSE)
