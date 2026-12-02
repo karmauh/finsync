@@ -9,8 +9,11 @@
 secrets/
 backups/
 PLAN.md
+ZASADY_TESTOW.md
+CLAUDE.md
 
-.venv/
+.venv
+.venv.nosync/
 __pycache__/
 *.py[cod]
 .mypy_cache/
@@ -26,3 +29,4 @@ build/
 .idea/
 .vscode/
 .claude/settings.local.json
+mutants/

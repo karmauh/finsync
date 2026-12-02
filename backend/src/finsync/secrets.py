@@ -1,10 +1,13 @@
 import secrets
+from collections.abc import Callable
 from enum import StrEnum
+from typing import Protocol
 
 import keyring
 from keyring.errors import PasswordDeleteError
 
 SERVICE_NAME = "finsync"
+IBAN_SALT_BYTES = 32
 
 
 class SecretName(StrEnum):
@@ -12,31 +15,63 @@ class SecretName(StrEnum):
     IBAN_HASH_SALT = "iban_hash_salt"
 
 
-def get_secret(name: SecretName) -> str | None:
-    return keyring.get_password(SERVICE_NAME, name.value)
+class EmptySecretError(ValueError):
+    def __init__(self, name: SecretName) -> None:
+        super().__init__(f"Secret {name.value} must not be empty.")
 
 
-def set_secret(name: SecretName, value: str) -> None:
-    if not value:
-        raise ValueError("Secret value must not be empty.")
-    keyring.set_password(SERVICE_NAME, name.value, value)
+class SecretStore(Protocol):
+    def get(self, name: SecretName) -> str | None: ...
+
+    def set(self, name: SecretName, value: str) -> None: ...
+
+    def delete(self, name: SecretName) -> bool: ...
 
 
-def delete_secret(name: SecretName) -> bool:
-    try:
-        keyring.delete_password(SERVICE_NAME, name.value)
-    except PasswordDeleteError:
-        return False
-    return True
+class KeyringSecretStore:
+    def __init__(self, service: str = SERVICE_NAME) -> None:
+        self._service = service
+
+    def get(self, name: SecretName) -> str | None:
+        return keyring.get_password(self._service, name.value)
+
+    def set(self, name: SecretName, value: str) -> None:
+        keyring.set_password(self._service, name.value, value)
+
+    def delete(self, name: SecretName) -> bool:
+        try:
+            keyring.delete_password(self._service, name.value)
+        except PasswordDeleteError:
+            return False
+        return True
 
 
-def get_anthropic_api_key() -> str | None:
-    return get_secret(SecretName.ANTHROPIC_API_KEY)
+class Secrets:
+    def __init__(
+        self,
+        store: SecretStore,
+        token_factory: Callable[[int], str] = secrets.token_hex,
+    ) -> None:
+        self._store = store
+        self._token_factory = token_factory
 
+    def get(self, name: SecretName) -> str | None:
+        return self._store.get(name)
 
-def get_or_create_iban_salt() -> str:
-    salt = get_secret(SecretName.IBAN_HASH_SALT)
-    if salt is None:
-        salt = secrets.token_hex(32)
-        set_secret(SecretName.IBAN_HASH_SALT, salt)
-    return salt
+    def set(self, name: SecretName, value: str) -> None:
+        if not value.strip():
+            raise EmptySecretError(name)
+        self._store.set(name, value)
+
+    def delete(self, name: SecretName) -> bool:
+        return self._store.delete(name)
+
+    def anthropic_api_key(self) -> str | None:
+        return self._store.get(SecretName.ANTHROPIC_API_KEY)
+
+    def get_or_create_iban_salt(self) -> str:
+        salt = self._store.get(SecretName.IBAN_HASH_SALT)
+        if salt is None:
+            salt = self._token_factory(IBAN_SALT_BYTES)
+            self._store.set(SecretName.IBAN_HASH_SALT, salt)
+        return salt

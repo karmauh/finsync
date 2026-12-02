@@ -54,9 +54,10 @@ uv run pre-commit install
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run pytest
+uv run mutmut run && uv run mutmut results
 ```
 
-Pre-commit runs gitleaks, ruff and mypy on every commit. CI runs the same checks on GitHub Actions.
+Tests run in random order (pytest-randomly) and are checked with mutation testing (mutmut). Pre-commit runs gitleaks, ruff and mypy on every commit. CI runs the same checks on GitHub Actions.
 
 ## Security
 

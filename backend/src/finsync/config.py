@@ -1,12 +1,14 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 APP_NAME = "finsync"
-DATA_DIR = Path.home() / "Library" / "Application Support" / APP_NAME
-LOG_DIR = Path.home() / "Library" / "Logs" / APP_NAME
+
+
+def default_data_dir() -> Path:
+    return Path.home() / "Library" / "Application Support" / APP_NAME
 
 
 class Settings(BaseSettings):
@@ -17,7 +19,7 @@ class Settings(BaseSettings):
     )
 
     demo_mode: bool = True
-    database_path: Path = DATA_DIR / f"{APP_NAME}.db"
+    database_path: Path = Field(default_factory=lambda: default_data_dir() / f"{APP_NAME}.db")
     eb_app_id: str | None = None
     eb_private_key_path: Path | None = None
     eb_redirect_url: str = "http://localhost:8765/callback"
