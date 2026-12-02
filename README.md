@@ -2,7 +2,7 @@
 
 Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
 
-> **Status:** early development (stage 0 — repository skeleton).
+> **Status:** early development (stage 1 — database, demo provider and sync).
 
 ## Highlights
 
@@ -23,9 +23,12 @@ Personal expense tracker that syncs transactions from a bank account over PSD2, 
 cd backend
 uv sync
 uv run finsync config
+uv run finsync init-db
+uv run finsync sync
+uv run finsync stats
 ```
 
-Demo data, sync and reports arrive in the next stages.
+In demo mode `sync` loads about six months of generated transactions for a PLN and a EUR account. Running it again adds no duplicates. After every successful sync a copy of the database is written to the `backups` directory next to it; the newest 14 copies are kept. `uv run finsync backup` writes a copy on demand.
 
 ## Configuration
 

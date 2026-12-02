@@ -20,7 +20,7 @@ def test_running_without_arguments_shows_help_with_commands(runner: CliRunner) -
     result = runner.invoke(app, [])
 
     assert result.exit_code == 2
-    assert "Personal expense tracker." in result.output
+    assert "Personal expense tracker." in [line.strip() for line in result.output.splitlines()]
     assert ("version" in result.output, "config" in result.output, "secret" in result.output) == (
         True,
         True,
@@ -34,7 +34,9 @@ def test_secret_group_without_subcommand_shows_its_help(runner: CliRunner) -> No
     result = runner.invoke(app, ["secret"])
 
     assert result.exit_code == 2
-    assert "Manage secrets stored in the macOS Keychain." in result.output
+    assert "Manage secrets stored in the macOS Keychain." in [
+        line.strip() for line in result.output.splitlines()
+    ]
     assert ("status" in result.output, "set" in result.output, "delete" in result.output) == (
         True,
         True,

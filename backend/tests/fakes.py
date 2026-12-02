@@ -1,3 +1,13 @@
+from dataclasses import dataclass, field
+from datetime import date, datetime
+
+from finsync.providers.base import (
+    BankAccount,
+    BankBalance,
+    BankTransaction,
+    ProviderError,
+    UnknownAccountError,
+)
 from finsync.secrets import SecretName
 
 
@@ -17,3 +27,50 @@ class InMemorySecretStore:
 
 def fixed_token(nbytes: int) -> str:
     return "f" * (nbytes * 2)
+
+
+class FixedClock:
+    def __init__(self, moment: datetime) -> None:
+        self.moment = moment
+
+    def now(self) -> datetime:
+        return self.moment
+
+
+@dataclass
+class FakeBankProvider:
+    accounts: list[BankAccount]
+    transactions: dict[str, list[BankTransaction]] = field(default_factory=dict)
+    balances: dict[str, BankBalance] = field(default_factory=dict)
+    failing_accounts: set[str] = field(default_factory=set)
+    failing_balances: set[str] = field(default_factory=set)
+    fail_listing: bool = False
+    requests: list[tuple[str, date, date]] = field(default_factory=list)
+
+    @property
+    def name(self) -> str:
+        return "fake"
+
+    def list_accounts(self) -> list[BankAccount]:
+        if self.fail_listing:
+            raise ProviderError("Bank is unavailable.")
+        return list(self.accounts)
+
+    def fetch_transactions(
+        self, account: BankAccount, date_from: date, date_to: date
+    ) -> list[BankTransaction]:
+        self.requests.append((account.external_uid, date_from, date_to))
+        if account.iban in self.failing_accounts:
+            raise ProviderError("Consent expired.")
+        if account.external_uid not in self.transactions:
+            raise UnknownAccountError(account.external_uid)
+        return [
+            t
+            for t in self.transactions[account.external_uid]
+            if date_from <= t.booking_date <= date_to
+        ]
+
+    def fetch_balance(self, account: BankAccount) -> BankBalance:
+        if account.iban in self.failing_balances:
+            raise ProviderError("Balance unavailable.")
+        return self.balances[account.external_uid]
