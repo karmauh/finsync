@@ -56,5 +56,6 @@ filterwarnings = ["error"]
 
 [tool.mutmut]
 source_paths = ["src/finsync/"]
+do_not_mutate = ["src/finsync/db/migrations/*"]
 pytest_add_cli_args = ["-p", "no:randomly"]
 pytest_add_cli_args_test_selection = ["tests/"]
