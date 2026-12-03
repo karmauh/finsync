@@ -35,6 +35,7 @@ class BankTransaction:
     description: str
     counterparty: str | None
     raw: Mapping[str, object] = field(default_factory=dict, compare=False)
+    counterparty_account: str | None = None
 
 
 @dataclass(frozen=True)

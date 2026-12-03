@@ -1,0 +1,30 @@
+- category: Jedzenie
+  patterns: [biedronka, lidl, zabka, kaufland, auchan, carrefour, netto, dino, stokrotka, aldi, lewiatan, polomarket, intermarche, frisco]
+- category: Restauracje
+  patterns: [mcdonald, kfc, burger king, pizza hut, starbucks, costa coffee, pyszne.pl, glovo, wolt]
+- category: Restauracje
+  match: regex
+  priority: 10
+  patterns: ['uber\s*\*?\s*eats']
+- category: Transport
+  patterns: [uber, bolt, freenow, jakdojade, pkp, intercity, koleje mazowieckie, ztm, skycash, flixbus]
+- category: Paliwo
+  patterns: [orlen, shell, circle k, moya, lotos]
+- category: Paliwo
+  match: regex
+  patterns: ['\bbp\b']
+- category: Rachunki
+  patterns: [pge, tauron, enea, energa, pgnig, orange, t-mobile, vectra, netia]
+- category: Subskrypcje
+  patterns: [netflix, spotify, disney, hbo, youtube, apple.com, icloud, google one]
+- category: Subskrypcje
+  priority: 10
+  patterns: [amazon prime]
+- category: Zdrowie
+  patterns: [apteka, super-pharm, luxmed, medicover, enel-med]
+- category: Zakupy
+  patterns: [allegro, amazon, zalando, ikea, rossmann, hebe, decathlon, empik, media expert, x-kom, castorama, leroy merlin, pepco, sinsay, reserved, temu, aliexpress]
+- category: Rozrywka
+  patterns: [cinema city, multikino, helios, steam, playstation, ebilet]
+- category: Zwierzęta
+  patterns: [zooplus, maxi zoo, kakadu, weteryn]

@@ -68,6 +68,7 @@ def _map_transaction(item: Mapping[str, object]) -> BankTransaction:
     value_date = _text(item.get("value_date"))
     amount, currency = _amount_of(_mapping(item.get("transaction_amount")))
     counterparty = _mapping(item.get("creditor" if indicator == DEBIT else "debtor"))
+    account = _mapping(item.get("creditor_account" if indicator == DEBIT else "debtor_account"))
     return BankTransaction(
         external_id=_text(item.get("entry_reference")),
         booking_date=date.fromisoformat(booking_date),
@@ -77,6 +78,8 @@ def _map_transaction(item: Mapping[str, object]) -> BankTransaction:
         description=_description(item.get("remittance_information")),
         counterparty=_text(counterparty.get("name")),
         raw=item,
+        counterparty_account=_text(account.get("iban"))
+        or _text(_mapping(account.get("other")).get("identification")),
     )
 
 

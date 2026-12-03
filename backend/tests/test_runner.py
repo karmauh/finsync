@@ -533,3 +533,61 @@ def test_balance_of_a_new_day_is_added_next_to_previous_days(engine: Engine) -> 
             select(col(Balance.amount_minor), col(Balance.as_of)).order_by(col(Balance.as_of))
         ).all()
     assert rows == [(1_000_000, date(2026, 11, 30)), (990_000, date(2026, 12, 10))]
+
+
+def transfer(description: str, counterparty_account: str | None) -> BankTransaction:
+    return replace(
+        tx(date(2026, 11, 28), -10000, description), counterparty_account=counterparty_account
+    )
+
+
+def internal_flags(engine: Engine) -> list[tuple[str, bool]]:
+    with Session(engine) as session:
+        rows = session.exec(select(Transaction).order_by(col(Transaction.description))).all()
+    return [(row.description, row.is_internal_transfer) for row in rows]
+
+
+def test_transfer_to_another_own_account_is_marked_internal(engine: Engine) -> None:
+    provider = FakeBankProvider(
+        accounts=[MAIN, SAVINGS],
+        transactions={
+            "uid-1": [
+                transfer("A to savings", "pl00123456789012345678905678"),
+                transfer("B to landlord", "PL00999988887777666655554444"),
+                transfer("C card payment", None),
+            ],
+            "uid-2": [],
+        },
+        balances={
+            "uid-1": BankBalance(1_000_000, "PLN", date(2026, 11, 30)),
+            "uid-2": BankBalance(500_000, "EUR", date(2026, 11, 30)),
+        },
+    )
+    runner = make_runner(engine, provider, FixedClock(NOW))
+
+    runner.run()
+
+    assert internal_flags(engine) == [
+        ("A to savings", True),
+        ("B to landlord", False),
+        ("C card payment", False),
+    ]
+
+
+def test_transfer_to_own_account_stored_earlier_is_marked_internal(engine: Engine) -> None:
+    provider = FakeBankProvider(
+        accounts=[MAIN, SAVINGS],
+        transactions={"uid-1": [], "uid-2": []},
+        balances={
+            "uid-1": BankBalance(1_000_000, "PLN", date(2026, 11, 30)),
+            "uid-2": BankBalance(500_000, "EUR", date(2026, 11, 30)),
+        },
+    )
+    make_runner(engine, provider, FixedClock(NOW)).run()
+    provider.accounts = [MAIN]
+    provider.transactions["uid-1"] = [transfer("A to savings", "PL00123456789012345678905678")]
+    runner = make_runner(engine, provider, FixedClock(LATER))
+
+    runner.run()
+
+    assert internal_flags(engine) == [("A to savings", True)]

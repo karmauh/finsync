@@ -288,3 +288,42 @@ def test_balances_without_supported_type_are_rejected(
 ) -> None:
     with pytest.raises(MappingError, match=message):
         map_balance(balances, TODAY)
+
+
+@pytest.mark.parametrize(
+    ("indicator", "accounts", "expected"),
+    [
+        (
+            "DBIT",
+            {
+                "creditor_account": {"iban": "PL00111122223333444455556666"},
+                "debtor_account": {"iban": "PL00999988887777666655554444"},
+            },
+            "PL00111122223333444455556666",
+        ),
+        (
+            "CRDT",
+            {
+                "creditor_account": {"iban": "PL00111122223333444455556666"},
+                "debtor_account": {
+                    "other": {
+                        "identification": "PL00999988887777666655554444",
+                        "scheme_name": "BBAN",
+                    }
+                },
+            },
+            "PL00999988887777666655554444",
+        ),
+        ("DBIT", {"debtor_account": {"iban": "PL00999988887777666655554444"}}, None),
+        ("DBIT", {"creditor_account": {"other": {"scheme_name": "BBAN"}}}, None),
+        ("CRDT", {}, None),
+    ],
+)
+def test_counterparty_account_is_the_account_on_the_other_side(
+    indicator: str, accounts: dict[str, object], expected: str | None
+) -> None:
+    item = booked(credit_debit_indicator=indicator, **accounts)
+
+    result = map_transactions([item])
+
+    assert [t.counterparty_account for t in result] == [expected]

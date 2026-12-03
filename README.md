@@ -2,7 +2,7 @@
 
 Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
 
-> **Status:** early development (stage 3 — scheduled sync with launchd).
+> **Status:** early development (stage 4 — categorization with rules and an optional LLM).
 
 ## Highlights
 
@@ -53,6 +53,26 @@ uv run finsync schedule uninstall   # unload the agent and remove the plist
 ```
 
 A scheduled run waits up to 60 seconds for the network, logs to `~/Library/Logs/finsync/finsync.log` (five files of 1 MB at most) and shows a macOS notification when the sync fails or the bank consent expires within seven days. Run `schedule install` again after moving the project or recreating the virtual environment, because the plist stores the path to `.venv/bin/finsync`.
+
+## Categorization
+
+Every `sync` applies the active rules to all transactions; `finsync categorize` does the same and then, when an Anthropic API key is stored in the Keychain, asks the model set in `LLM_MODEL` about the transactions that are still uncategorized.
+
+```bash
+uv run finsync categorize                        # apply rules, then the LLM if a key is set
+uv run finsync coverage                          # share of transactions per category source
+uv run finsync rules list --status proposed      # rules suggested by the LLM
+uv run finsync rules approve 91                  # activate a proposed rule and apply it
+uv run finsync rules reject 12                   # turn off a proposed or active rule
+uv run finsync rules add "zabka" -c Jedzenie     # manual rule on the description
+uv run finsync rules add "pge\s+obr" -c Rachunki --field counterparty --regex --priority 5
+```
+
+- About 90 starter rules for common Polish merchants are loaded from `seed_rules.yaml` when the database is created; a rejected starter rule never comes back.
+- `contains` rules ignore case and Polish diacritics; `regex` rules are case-insensitive. Manual rules win over learned ones, then higher priority, then the newer rule.
+- Category sources rank `manual` > `rule_manual` > `rule_learned` > `llm`; a lower source never overwrites a higher one. A new, approved or rejected rule is applied to earlier transactions, except manually categorized ones.
+- The LLM receives only the description, counterparty and amount of uncategorized transactions, in batches of 50, after IBANs, account numbers and card numbers are masked. Its answers get the `llm` source and may propose rules (`learned`, `proposed`) on the counterparty or, without one, on the description. Proposed rules do nothing until approved.
+- Transfers between your own accounts are marked as internal when the counterparty account matches one of the synced accounts.
 
 ## Configuration
 

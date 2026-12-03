@@ -9,13 +9,18 @@ from typing import Annotated, NoReturn
 import httpx
 import typer
 from sqlalchemy import Engine
-from sqlmodel import Session
+from sqlmodel import Session, col, select
 
 from finsync import __version__
+from finsync.categorize.llm import AnthropicLlmClient, LlmClient, LlmError, categorize_with_llm
+from finsync.categorize.rules import InvalidPatternError, validate_pattern
+from finsync.categorize.seed import default_seed_rules, load_seed_rules
+from finsync.categorize.service import apply_rules
 from finsync.clock import Clock, SystemClock, local_date
 from finsync.config import Settings, get_settings
 from finsync.consents import consent_report
 from finsync.db.backup import backup_database
+from finsync.db.models import Category, MatchType, Rule, RuleField, RuleSource, RuleStatus
 from finsync.db.session import init_db, open_engine
 from finsync.providers.base import BankAccount, BankProvider, ProviderError
 from finsync.providers.demo import DemoProvider
@@ -33,7 +38,7 @@ from finsync.providers.enable_banking.redirect import (
     receive_redirect_via_browser,
 )
 from finsync.reports.formatting import format_minor
-from finsync.reports.queries import monthly_totals
+from finsync.reports.queries import category_coverage, monthly_totals
 from finsync.schedule.launchd import (
     LaunchAgent,
     Launchctl,
@@ -102,6 +107,7 @@ def build_app(
     executable: Callable[[], Path] = current_executable,
     network_ready: Callable[[], bool] = wait_for_bank_api,
     notifier: Callable[[str, str], bool] = notify,
+    llm_factory: Callable[[str, str], LlmClient] = AnthropicLlmClient,
 ) -> typer.Typer:
     active_clock = clock or SystemClock()
     vault = Secrets(store)
@@ -200,8 +206,20 @@ def build_app(
     def init_db_command() -> None:
         settings = settings_factory()
         with open_engine(settings.database_path) as engine:
-            init_db(engine)
+            prepare_database(engine)
         typer.echo(f"Database ready: {settings.database_path}")
+
+    def prepare_database(engine: Engine) -> None:
+        init_db(engine)
+        with Session(engine) as session:
+            load_seed_rules(session, default_seed_rules(), active_clock.now())
+            session.commit()
+
+    def categorize_all(engine: Engine) -> int:
+        with Session(engine) as session:
+            changed = apply_rules(session)
+            session.commit()
+        return changed
 
     def run_bank_sync(
         engine: Engine, app_id: str, private_key: bytes, accounts: Sequence[BankAccount]
@@ -224,7 +242,9 @@ def build_app(
             call_recorder=recorder,
             balance_once_per_day=True,
         )
-        return runner.run()
+        result = runner.run()
+        categorize_all(engine)
+        return result
 
     def report_sync(result: SyncResult, settings: Settings) -> None:
         for account in result.accounts:
@@ -266,13 +286,15 @@ def build_app(
             if session is None:
                 raise CommandError("No bank session found. Run 'finsync connect' first.")
             with open_engine(settings.database_path) as engine:
-                init_db(engine)
+                prepare_database(engine)
                 return run_bank_sync(engine, app_id, private_key, session.accounts)
         provider = (provider_factory or _default_provider)(settings, active_clock)
         with open_engine(settings.database_path) as engine:
-            init_db(engine)
+            prepare_database(engine)
             runner = SyncRunner(engine, provider, active_clock, vault.get_or_create_iban_salt())
-            return runner.run()
+            result = runner.run()
+            categorize_all(engine)
+            return result
 
     def deliver(logger: logging.Logger, found: Sequence[Alert]) -> None:
         for alert in found:
@@ -344,7 +366,7 @@ def build_app(
                 _fail(f"{error}. Use 'finsync connect --manual' for this URL.")
             typer.echo("Opening the bank authorization page in your browser.")
         with open_engine(settings.database_path) as engine:
-            init_db(engine)
+            prepare_database(engine)
             client = EnableBankingClient(
                 http=http_factory(),
                 app_id=app_id,
@@ -391,6 +413,149 @@ def build_app(
         if report.expiring_soon:
             typer.echo(f"Consent expires soon. {RENEW_HINT}")
 
+    rules_app = typer.Typer(help="Manage categorization rules.", no_args_is_help=True)
+    app.add_typer(rules_app, name="rules")
+
+    @rules_app.command("list", help="List categorization rules.")
+    def rules_list(
+        status: Annotated[
+            RuleStatus | None, typer.Option("--status", help="Show only rules with this status.")
+        ] = None,
+    ) -> None:
+        settings = settings_factory()
+        _require_database(settings)
+        query = (
+            select(Rule, Category.name)
+            .join(Category, col(Rule.category_id) == col(Category.id))
+            .order_by(col(Rule.id))
+        )
+        if status is not None:
+            query = query.where(col(Rule.status) == status)
+        with open_engine(settings.database_path) as engine, Session(engine) as session:
+            rows = session.exec(query).all()
+        if not rows:
+            typer.echo("No rules.")
+            return
+        typer.echo(
+            f"{'ID':>4}  {'Status':<8}  {'Source':<7}  {'Field':<12}  {'Match':<8}  "
+            f"{'Prio':>4}  {'Category':<16}  Pattern"
+        )
+        for rule, name in rows:
+            typer.echo(
+                f"{rule.id:>4}  {rule.status:<8}  {rule.source:<7}  {rule.field:<12}  "
+                f"{rule.match_type:<8}  {rule.priority:>4}  {name:<16}  {rule.pattern}"
+            )
+
+    @rules_app.command("add", help="Add a manual rule and apply it to earlier transactions.")
+    def rules_add(
+        pattern: Annotated[str, typer.Argument(help="Text or regular expression to match.")],
+        category: Annotated[str, typer.Option("--category", "-c", help="Category name.")],
+        field: Annotated[
+            RuleField, typer.Option("--field", help="Transaction field to match.")
+        ] = RuleField.DESCRIPTION,
+        regex: Annotated[
+            bool, typer.Option("--regex", help="Treat the pattern as a regular expression.")
+        ] = False,
+        priority: Annotated[
+            int, typer.Option("--priority", help="Rules with higher priority win.")
+        ] = 0,
+    ) -> None:
+        settings = settings_factory()
+        _require_database(settings)
+        match_type = MatchType.REGEX if regex else MatchType.CONTAINS
+        try:
+            cleaned = validate_pattern(match_type, pattern)
+        except InvalidPatternError as error:
+            _fail(str(error))
+        with open_engine(settings.database_path) as engine, Session(engine) as session:
+            chosen = session.exec(select(Category).where(Category.name == category)).first()
+            if chosen is None or chosen.id is None:
+                known = session.exec(select(Category.name).order_by(col(Category.id))).all()
+                names = ", ".join(known)
+                _fail(f"Unknown category '{category}'. Choose one of: {names}.")
+            rule = Rule(
+                pattern=cleaned,
+                field=field,
+                match_type=match_type,
+                category_id=chosen.id,
+                priority=priority,
+                source=RuleSource.MANUAL,
+                status=RuleStatus.ACTIVE,
+                created_at=active_clock.now(),
+            )
+            session.add(rule)
+            changed = apply_rules(session)
+            session.commit()
+            typer.echo(f"Added rule {rule.id}: {field} {match_type} '{cleaned}' -> {chosen.name}.")
+        typer.echo(f"Updated by rules: {changed}")
+
+    def change_rule_status(
+        rule_id: int, status: RuleStatus, refusal: Callable[[Rule], str | None], verb: str
+    ) -> None:
+        settings = settings_factory()
+        _require_database(settings)
+        with open_engine(settings.database_path) as engine, Session(engine) as session:
+            rule = session.get(Rule, rule_id)
+            if rule is None:
+                _fail(f"Rule {rule_id} not found.")
+            reason = refusal(rule)
+            if reason is not None:
+                _fail(reason)
+            rule.status = status
+            session.add(rule)
+            changed = apply_rules(session)
+            session.commit()
+        typer.echo(f"{verb} rule {rule_id}.")
+        typer.echo(f"Updated by rules: {changed}")
+
+    @rules_app.command("approve", help="Activate a proposed rule.")
+    def rules_approve(rule_id: Annotated[int, typer.Argument(help="Rule ID.")]) -> None:
+        change_rule_status(rule_id, RuleStatus.ACTIVE, _approval_refusal, "Approved")
+
+    @rules_app.command("reject", help="Reject a proposed or active rule.")
+    def rules_reject(rule_id: Annotated[int, typer.Argument(help="Rule ID.")]) -> None:
+        change_rule_status(rule_id, RuleStatus.REJECTED, _rejection_refusal, "Rejected")
+
+    @app.command(help="Categorize transactions with the active rules.")
+    def categorize() -> None:
+        settings = settings_factory()
+        _require_database(settings)
+        api_key = vault.anthropic_api_key()
+        with open_engine(settings.database_path) as engine:
+            prepare_database(engine)
+            typer.echo(f"Updated by rules: {categorize_all(engine)}")
+            if api_key is not None:
+                client = llm_factory(api_key, settings.llm_model)
+                with Session(engine) as session:
+                    try:
+                        outcome = categorize_with_llm(session, client, active_clock.now())
+                    except LlmError as error:
+                        _fail(str(error))
+                    session.commit()
+                typer.echo(f"Categorized by LLM: {outcome.categorized}")
+                typer.echo(f"Proposed rules: {outcome.proposed_rules}")
+            with Session(engine) as session:
+                summary = category_coverage(session)
+        typer.echo(f"Uncategorized: {summary.uncategorized} of {summary.total}")
+
+    @app.command(help="Show how transactions were categorized.")
+    def coverage() -> None:
+        settings = settings_factory()
+        _require_database(settings)
+        with open_engine(settings.database_path) as engine, Session(engine) as session:
+            summary = category_coverage(session)
+        if summary.total == 0:
+            typer.echo("No transactions.")
+            return
+        typer.echo(f"Transactions: {summary.total}")
+        for label, count in (
+            ("Rules", summary.rules),
+            ("LLM", summary.llm),
+            ("Manual", summary.manual),
+            ("Uncategorized", summary.uncategorized),
+        ):
+            typer.echo(f"{label}: {count} ({100 * count / summary.total:.1f}%)")
+
     @app.command(help="Show monthly income and expense totals.")
     def stats() -> None:
         settings = settings_factory()
@@ -429,6 +594,18 @@ def _enable_banking_credentials(settings: Settings) -> tuple[str, bytes]:
     if not settings.eb_private_key_path.is_file():
         raise CommandError(f"Private key not found at {settings.eb_private_key_path}.")
     return settings.eb_app_id, settings.eb_private_key_path.read_bytes()
+
+
+def _approval_refusal(rule: Rule) -> str | None:
+    if rule.status == RuleStatus.PROPOSED:
+        return None
+    return f"Rule {rule.id} is {rule.status}, not proposed."
+
+
+def _rejection_refusal(rule: Rule) -> str | None:
+    if rule.status == RuleStatus.REJECTED:
+        return f"Rule {rule.id} is already rejected."
+    return None
 
 
 def _account_line(account: AccountSyncResult) -> str:

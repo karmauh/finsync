@@ -4,7 +4,29 @@ from datetime import date
 
 from sqlmodel import Session, col, select
 
-from finsync.db.models import Transaction
+from finsync.db.models import CategorySource, Transaction
+
+
+@dataclass(frozen=True)
+class Coverage:
+    total: int
+    rules: int
+    llm: int
+    manual: int
+    uncategorized: int
+
+
+def category_coverage(session: Session) -> Coverage:
+    counts: dict[str | None, int] = defaultdict(int)
+    for source in session.exec(select(Transaction.category_source)):
+        counts[source] += 1
+    return Coverage(
+        total=sum(counts.values()),
+        rules=counts[CategorySource.RULE_MANUAL] + counts[CategorySource.RULE_LEARNED],
+        llm=counts[CategorySource.LLM],
+        manual=counts[CategorySource.MANUAL],
+        uncategorized=counts[None],
+    )
 
 
 @dataclass(frozen=True)

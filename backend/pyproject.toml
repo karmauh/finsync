@@ -6,11 +6,13 @@ license = "MIT"
 requires-python = ">=3.15"
 dependencies = [
     "alembic>=1.20.1",
+    "anthropic>=2.16.0",
     "httpx>=0.28",
     "keyring>=25",
     "pydantic>=2.10",
     "pydantic-settings>=2.7",
     "pyjwt[crypto]>=2.10",
+    "pyyaml>=6",
     "sqlmodel>=0.0.50",
     "typer>=0.15",
 ]
@@ -26,6 +28,7 @@ dev = [
     "pytest>=8.3",
     "pytest-randomly>=5.1.0",
     "ruff>=0.9",
+    "types-pyyaml>=6",
 ]
 
 [build-system]

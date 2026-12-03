@@ -1,7 +1,8 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
+from finsync.categorize.llm import LlmError
 from finsync.providers.base import (
     BankAccount,
     BankBalance,
@@ -83,3 +84,16 @@ class FakeBankProvider:
         if account.iban in self.failing_balances:
             raise ProviderError("Balance unavailable.")
         return self.balances[account.external_uid]
+
+
+class FakeLlmClient:
+    def __init__(self, responses: Sequence[str] = (), error: LlmError | None = None) -> None:
+        self.responses = list(responses)
+        self.error = error
+        self.requests: list[tuple[str, str]] = []
+
+    def complete(self, system: str, prompt: str) -> str:
+        self.requests.append((system, prompt))
+        if self.error is not None:
+            raise self.error
+        return self.responses.pop(0)

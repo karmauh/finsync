@@ -65,9 +65,14 @@ class SyncRunner:
         except ProviderError as error:
             self._log_run(None, started_at, SyncStatus.FAILED, error=str(error))
             return SyncResult(accounts=(), error=str(error))
-        return SyncResult(accounts=tuple(self._sync_account(account) for account in bank_accounts))
+        own = {hash_iban(account.iban, self._iban_salt) for account in bank_accounts}
+        with Session(self._engine) as session:
+            own.update(session.exec(select(Account.iban_hash)))
+        return SyncResult(
+            accounts=tuple(self._sync_account(account, own) for account in bank_accounts)
+        )
 
-    def _sync_account(self, bank_account: BankAccount) -> AccountSyncResult:
+    def _sync_account(self, bank_account: BankAccount, own: set[str]) -> AccountSyncResult:
         started_at = self._clock.now()
         account_id = self._upsert_account(bank_account)
         today = local_date(started_at)
@@ -110,7 +115,7 @@ class SyncRunner:
                 )
             )
             new_rows = [
-                self._to_row(account_id, transaction, dedup_hash, started_at)
+                self._to_row(account_id, transaction, dedup_hash, started_at, own)
                 for transaction, dedup_hash in zip(transactions, hashes, strict=True)
                 if dedup_hash not in existing
             ]
@@ -181,7 +186,12 @@ class SyncRunner:
         return local_date(last_success) - timedelta(days=self._overlap_days)
 
     def _to_row(
-        self, account_id: int, transaction: BankTransaction, dedup_hash: str, now: datetime
+        self,
+        account_id: int,
+        transaction: BankTransaction,
+        dedup_hash: str,
+        now: datetime,
+        own: set[str],
     ) -> Transaction:
         return Transaction(
             account_id=account_id,
@@ -193,6 +203,8 @@ class SyncRunner:
             currency=transaction.currency,
             description=transaction.description,
             counterparty=transaction.counterparty,
+            is_internal_transfer=transaction.counterparty_account is not None
+            and hash_iban(transaction.counterparty_account, self._iban_salt) in own,
             raw_json=json.dumps(dict(transaction.raw), ensure_ascii=False),
             created_at=now,
         )
