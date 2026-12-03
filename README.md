@@ -2,7 +2,7 @@
 
 Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
 
-> **Status:** early development (stage 5 — local MCP server for Claude).
+> **Status:** early development (stage 6 — dashboard artifact).
 
 ## Highlights
 
@@ -114,6 +114,23 @@ claude mcp add --scope user finsync -- uv --directory /path/to/finsync/backend r
 - Months use `YYYY-MM`, dates `YYYY-MM-DD` (Europe/Warsaw); categories are referenced by id; `limit` is 50 by default and at most 500.
 - Amounts are strings with two decimal places and a currency code, for example `"455.50 PLN"`; totals are kept apart per currency.
 - Descriptions, counterparties, rule patterns and sync errors pass through the anonymization layer before they leave the server; raw API responses are never returned.
+
+## Dashboard
+
+`dashboard/` holds a dashboard published as a Claude artifact. In the Claude app with the
+`finsync` MCP server connected it reads live data through the server's tools, can set categories
+and review proposed rules, and answers questions in a side chat. Anywhere else it shows
+`dashboard/demo-data.json`, generated from the demo bank:
+
+```bash
+cd backend
+uv run finsync dashboard-demo --output ../dashboard/demo-data.json
+```
+
+Preview it locally with `python3 -m http.server --directory dashboard`. On a Mac, "Install as app"
+in the artifact's menu turns it into a desktop app that shows the number of uncategorized
+transactions in the menu bar and notifies you when bank consent has seven days or less left.
+The layout lives in `dashboard/template/` and is meant to be reused by future dashboards.
 
 ## Configuration
 

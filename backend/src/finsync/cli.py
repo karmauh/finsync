@@ -1,7 +1,9 @@
+import json
 import logging
 import os
 import secrets
 import sys
+import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -20,6 +22,7 @@ from finsync.categorize.service import RuleNotFoundError, RuleStatusError, apply
 from finsync.clock import Clock, SystemClock, local_date
 from finsync.config import Settings, get_settings
 from finsync.consents import consent_report
+from finsync.dashboard_demo import build_demo_database, demo_snapshot
 from finsync.db.backup import backup_database
 from finsync.db.models import Category, MatchType, Rule, RuleField, RuleSource, RuleStatus
 from finsync.db.session import init_db, open_engine
@@ -586,6 +589,21 @@ def build_app(
         _require_database(settings)
         target = backup_database(settings.database_path, settings.backup_dir, active_clock)
         typer.echo(f"Backup: {target}")
+
+    @app.command("dashboard-demo", help="Write demo data for the dashboard from a demo database.")
+    def dashboard_demo(
+        output: Annotated[Path, typer.Option("--output", help="Target JSON file.")],
+    ) -> None:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            open_engine(Path(directory) / "demo.db") as engine,
+        ):
+            build_demo_database(engine, active_clock)
+            snapshot = demo_snapshot(engine, active_clock)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(snapshot, ensure_ascii=False, indent=2)
+        output.write_text(text + "\n", encoding="utf-8")
+        typer.echo(f"Demo data: {output} ({len(snapshot['calls'])} calls)")
 
     @app.command("mcp", help="Run the MCP server over stdio for Claude.")
     def mcp_command() -> None:

@@ -1,0 +1,3432 @@
+{
+  "generated_at": "2026-12-03T19:30:54.078802+01:00",
+  "calls": [
+    {
+      "tool": "get_summary",
+      "input": {
+        "month": "2026-07"
+      },
+      "result": {
+        "month": "2026-07",
+        "totals": [
+          {
+            "currency": "EUR",
+            "income": "230.00 EUR",
+            "expenses": "32.32 EUR",
+            "net": "197.68 EUR"
+          },
+          {
+            "currency": "PLN",
+            "income": "8659.99 PLN",
+            "expenses": "6129.81 PLN",
+            "net": "2530.18 PLN"
+          }
+        ],
+        "top_categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "32.32 EUR"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3776.38 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1333.68 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "929.76 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_summary",
+      "input": {
+        "month": "2026-08"
+      },
+      "result": {
+        "month": "2026-08",
+        "totals": [
+          {
+            "currency": "EUR",
+            "income": "230.00 EUR",
+            "expenses": "84.64 EUR",
+            "net": "145.36 EUR"
+          },
+          {
+            "currency": "PLN",
+            "income": "8500.00 PLN",
+            "expenses": "7479.39 PLN",
+            "net": "1020.61 PLN"
+          }
+        ],
+        "top_categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "84.64 EUR"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3790.72 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1986.27 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "1400.90 PLN"
+          },
+          {
+            "category_id": 6,
+            "category": "Rachunki",
+            "spent": "211.51 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_summary",
+      "input": {
+        "month": "2026-09"
+      },
+      "result": {
+        "month": "2026-09",
+        "totals": [
+          {
+            "currency": "EUR",
+            "income": "230.00 EUR",
+            "expenses": "0.00 EUR",
+            "net": "230.00 EUR"
+          },
+          {
+            "currency": "PLN",
+            "income": "8659.99 PLN",
+            "expenses": "6640.15 PLN",
+            "net": "2019.84 PLN"
+          }
+        ],
+        "top_categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3701.62 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1786.90 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "1061.64 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_summary",
+      "input": {
+        "month": "2026-10"
+      },
+      "result": {
+        "month": "2026-10",
+        "totals": [
+          {
+            "currency": "EUR",
+            "income": "230.00 EUR",
+            "expenses": "0.00 EUR",
+            "net": "230.00 EUR"
+          },
+          {
+            "currency": "PLN",
+            "income": "8500.00 PLN",
+            "expenses": "7164.26 PLN",
+            "net": "1335.74 PLN"
+          }
+        ],
+        "top_categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3558.75 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "2221.60 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "1101.77 PLN"
+          },
+          {
+            "category_id": 6,
+            "category": "Rachunki",
+            "spent": "192.15 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_summary",
+      "input": {
+        "month": "2026-11"
+      },
+      "result": {
+        "month": "2026-11",
+        "totals": [
+          {
+            "currency": "EUR",
+            "income": "230.00 EUR",
+            "expenses": "48.95 EUR",
+            "net": "181.05 EUR"
+          },
+          {
+            "currency": "PLN",
+            "income": "8659.99 PLN",
+            "expenses": "6254.64 PLN",
+            "net": "2405.35 PLN"
+          }
+        ],
+        "top_categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "48.95 EUR"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3641.47 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1589.00 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "934.18 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_summary",
+      "input": {
+        "month": "2026-12"
+      },
+      "result": {
+        "month": "2026-12",
+        "totals": [
+          {
+            "currency": "PLN",
+            "income": "0.00 PLN",
+            "expenses": "2613.91 PLN",
+            "net": "-2613.91 PLN"
+          }
+        ],
+        "top_categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "2500.00 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "113.91 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_spending_by_category",
+      "input": {
+        "date_from": "2026-07-01",
+        "date_to": "2026-07-31"
+      },
+      "result": {
+        "date_from": "2026-07-01",
+        "date_to": "2026-07-31",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "32.32 EUR"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3776.38 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1333.68 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "929.76 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_spending_by_category",
+      "input": {
+        "date_from": "2026-08-01",
+        "date_to": "2026-08-31"
+      },
+      "result": {
+        "date_from": "2026-08-01",
+        "date_to": "2026-08-31",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "84.64 EUR"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3790.72 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1986.27 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "1400.90 PLN"
+          },
+          {
+            "category_id": 6,
+            "category": "Rachunki",
+            "spent": "211.51 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_spending_by_category",
+      "input": {
+        "date_from": "2026-09-01",
+        "date_to": "2026-09-30"
+      },
+      "result": {
+        "date_from": "2026-09-01",
+        "date_to": "2026-09-30",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3701.62 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1786.90 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "1061.64 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_spending_by_category",
+      "input": {
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31"
+      },
+      "result": {
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3558.75 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "2221.60 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "1101.77 PLN"
+          },
+          {
+            "category_id": 6,
+            "category": "Rachunki",
+            "spent": "192.15 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_spending_by_category",
+      "input": {
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-30"
+      },
+      "result": {
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-30",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "48.95 EUR"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "3641.47 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "1589.00 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent": "934.18 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent": "89.99 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_spending_by_category",
+      "input": {
+        "date_from": "2026-12-01",
+        "date_to": "2026-12-31"
+      },
+      "result": {
+        "date_from": "2026-12-01",
+        "date_to": "2026-12-31",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent": "2500.00 PLN"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent": "113.91 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_budget_status",
+      "input": {
+        "month": "2026-07"
+      },
+      "result": {
+        "month": "2026-07",
+        "categories": [
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "budget": "1200.00 PLN",
+            "spent": "1333.68 PLN",
+            "remaining": "-133.68 PLN"
+          },
+          {
+            "category_id": 2,
+            "category": "Restauracje",
+            "budget": "400.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "400.00 PLN"
+          },
+          {
+            "category_id": 3,
+            "category": "Transport",
+            "budget": "250.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "250.00 PLN"
+          },
+          {
+            "category_id": 10,
+            "category": "Rozrywka",
+            "budget": "200.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "200.00 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_budget_status",
+      "input": {
+        "month": "2026-08"
+      },
+      "result": {
+        "month": "2026-08",
+        "categories": [
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "budget": "1200.00 PLN",
+            "spent": "1986.27 PLN",
+            "remaining": "-786.27 PLN"
+          },
+          {
+            "category_id": 2,
+            "category": "Restauracje",
+            "budget": "400.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "400.00 PLN"
+          },
+          {
+            "category_id": 3,
+            "category": "Transport",
+            "budget": "250.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "250.00 PLN"
+          },
+          {
+            "category_id": 10,
+            "category": "Rozrywka",
+            "budget": "200.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "200.00 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_budget_status",
+      "input": {
+        "month": "2026-09"
+      },
+      "result": {
+        "month": "2026-09",
+        "categories": [
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "budget": "1200.00 PLN",
+            "spent": "1786.90 PLN",
+            "remaining": "-586.90 PLN"
+          },
+          {
+            "category_id": 2,
+            "category": "Restauracje",
+            "budget": "400.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "400.00 PLN"
+          },
+          {
+            "category_id": 3,
+            "category": "Transport",
+            "budget": "250.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "250.00 PLN"
+          },
+          {
+            "category_id": 10,
+            "category": "Rozrywka",
+            "budget": "200.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "200.00 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_budget_status",
+      "input": {
+        "month": "2026-10"
+      },
+      "result": {
+        "month": "2026-10",
+        "categories": [
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "budget": "1200.00 PLN",
+            "spent": "2221.60 PLN",
+            "remaining": "-1021.60 PLN"
+          },
+          {
+            "category_id": 2,
+            "category": "Restauracje",
+            "budget": "400.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "400.00 PLN"
+          },
+          {
+            "category_id": 3,
+            "category": "Transport",
+            "budget": "250.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "250.00 PLN"
+          },
+          {
+            "category_id": 10,
+            "category": "Rozrywka",
+            "budget": "200.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "200.00 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_budget_status",
+      "input": {
+        "month": "2026-11"
+      },
+      "result": {
+        "month": "2026-11",
+        "categories": [
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "budget": "1200.00 PLN",
+            "spent": "1589.00 PLN",
+            "remaining": "-389.00 PLN"
+          },
+          {
+            "category_id": 2,
+            "category": "Restauracje",
+            "budget": "400.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "400.00 PLN"
+          },
+          {
+            "category_id": 3,
+            "category": "Transport",
+            "budget": "250.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "250.00 PLN"
+          },
+          {
+            "category_id": 10,
+            "category": "Rozrywka",
+            "budget": "200.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "200.00 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_budget_status",
+      "input": {
+        "month": "2026-12"
+      },
+      "result": {
+        "month": "2026-12",
+        "categories": [
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "budget": "1200.00 PLN",
+            "spent": "113.91 PLN",
+            "remaining": "1086.09 PLN"
+          },
+          {
+            "category_id": 2,
+            "category": "Restauracje",
+            "budget": "400.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "400.00 PLN"
+          },
+          {
+            "category_id": 3,
+            "category": "Transport",
+            "budget": "250.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "250.00 PLN"
+          },
+          {
+            "category_id": 10,
+            "category": "Rozrywka",
+            "budget": "200.00 PLN",
+            "spent": "0.00 PLN",
+            "remaining": "200.00 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_transactions",
+      "input": {
+        "date_from": "2026-07-01",
+        "date_to": "2026-07-31",
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 76,
+            "date": "2026-07-31",
+            "amount": "-65.64 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 75,
+            "date": "2026-07-30",
+            "amount": "-19.64 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 74,
+            "date": "2026-07-29",
+            "amount": "-17.61 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 73,
+            "date": "2026-07-29",
+            "amount": "-155.83 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 72,
+            "date": "2026-07-28",
+            "amount": "-11.09 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 71,
+            "date": "2026-07-28",
+            "amount": "-18.16 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 229,
+            "date": "2026-07-26",
+            "amount": "-32.32 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 70,
+            "date": "2026-07-26",
+            "amount": "-22.33 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 69,
+            "date": "2026-07-25",
+            "amount": "-213.35 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 68,
+            "date": "2026-07-24",
+            "amount": "-16.53 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 67,
+            "date": "2026-07-23",
+            "amount": "-10.49 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 66,
+            "date": "2026-07-22",
+            "amount": "-106.93 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 65,
+            "date": "2026-07-21",
+            "amount": "-158.58 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 64,
+            "date": "2026-07-20",
+            "amount": "-19.28 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 63,
+            "date": "2026-07-20",
+            "amount": "-101.90 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 62,
+            "date": "2026-07-19",
+            "amount": "-18.05 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 61,
+            "date": "2026-07-18",
+            "amount": "-10.35 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 60,
+            "date": "2026-07-18",
+            "amount": "-93.21 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 59,
+            "date": "2026-07-18",
+            "amount": "-222.72 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 58,
+            "date": "2026-07-18",
+            "amount": "159.99 PLN",
+            "description": "Zwrot - Zalando",
+            "counterparty": "Zalando SE",
+            "category_id": 9,
+            "category": "Zakupy",
+            "internal_transfer": false
+          },
+          {
+            "id": 57,
+            "date": "2026-07-17",
+            "amount": "-41.86 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 56,
+            "date": "2026-07-16",
+            "amount": "-92.07 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 228,
+            "date": "2026-07-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 55,
+            "date": "2026-07-15",
+            "amount": "-81.60 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 54,
+            "date": "2026-07-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 53,
+            "date": "2026-07-14",
+            "amount": "-87.85 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 52,
+            "date": "2026-07-14",
+            "amount": "-34.97 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 51,
+            "date": "2026-07-12",
+            "amount": "-29.99 PLN",
+            "description": "SPOTIFY",
+            "counterparty": "Spotify AB",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 50,
+            "date": "2026-07-11",
+            "amount": "-5.07 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 49,
+            "date": "2026-07-11",
+            "amount": "-34.21 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 48,
+            "date": "2026-07-11",
+            "amount": "-259.56 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 47,
+            "date": "2026-07-10",
+            "amount": "-45.56 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 46,
+            "date": "2026-07-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 45,
+            "date": "2026-07-08",
+            "amount": "-60.93 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 44,
+            "date": "2026-07-07",
+            "amount": "-18.88 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 43,
+            "date": "2026-07-07",
+            "amount": "-47.24 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 42,
+            "date": "2026-07-06",
+            "amount": "-8.96 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 41,
+            "date": "2026-07-05",
+            "amount": "-60.00 PLN",
+            "description": "NETFLIX.COM",
+            "counterparty": "Netflix International B.V.",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 40,
+            "date": "2026-07-04",
+            "amount": "-106.25 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 39,
+            "date": "2026-07-04",
+            "amount": "-234.13 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 38,
+            "date": "2026-07-04",
+            "amount": "-5.99 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 37,
+            "date": "2026-07-04",
+            "amount": "-5.99 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 36,
+            "date": "2026-07-03",
+            "amount": "-7.40 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 35,
+            "date": "2026-07-03",
+            "amount": "-17.35 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 34,
+            "date": "2026-07-02",
+            "amount": "-7.61 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 33,
+            "date": "2026-07-02",
+            "amount": "-54.65 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 32,
+            "date": "2026-07-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_transactions",
+      "input": {
+        "date_from": "2026-08-01",
+        "date_to": "2026-08-31",
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 111,
+            "date": "2026-08-29",
+            "amount": "-16.93 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 110,
+            "date": "2026-08-29",
+            "amount": "-305.43 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 109,
+            "date": "2026-08-28",
+            "amount": "-142.62 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 108,
+            "date": "2026-08-27",
+            "amount": "-21.68 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 107,
+            "date": "2026-08-27",
+            "amount": "-85.10 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 106,
+            "date": "2026-08-26",
+            "amount": "-125.05 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 105,
+            "date": "2026-08-25",
+            "amount": "-173.79 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 104,
+            "date": "2026-08-24",
+            "amount": "-67.15 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 103,
+            "date": "2026-08-22",
+            "amount": "-167.25 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 102,
+            "date": "2026-08-22",
+            "amount": "-318.99 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 101,
+            "date": "2026-08-20",
+            "amount": "-211.51 PLN",
+            "description": "PGE OBROT FAKTURA",
+            "counterparty": "PGE Obrót S.A.",
+            "category_id": 6,
+            "category": "Rachunki",
+            "internal_transfer": false
+          },
+          {
+            "id": 100,
+            "date": "2026-08-19",
+            "amount": "-176.99 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 232,
+            "date": "2026-08-17",
+            "amount": "-43.92 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 99,
+            "date": "2026-08-17",
+            "amount": "-88.61 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 98,
+            "date": "2026-08-16",
+            "amount": "-18.71 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 231,
+            "date": "2026-08-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 97,
+            "date": "2026-08-15",
+            "amount": "-170.05 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 96,
+            "date": "2026-08-15",
+            "amount": "-256.18 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 95,
+            "date": "2026-08-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 94,
+            "date": "2026-08-14",
+            "amount": "-83.87 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 93,
+            "date": "2026-08-13",
+            "amount": "-72.02 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 92,
+            "date": "2026-08-12",
+            "amount": "-121.88 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 91,
+            "date": "2026-08-12",
+            "amount": "-29.99 PLN",
+            "description": "SPOTIFY",
+            "counterparty": "Spotify AB",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 90,
+            "date": "2026-08-10",
+            "amount": "-134.34 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 89,
+            "date": "2026-08-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 230,
+            "date": "2026-08-09",
+            "amount": "-40.72 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 88,
+            "date": "2026-08-09",
+            "amount": "-141.22 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 87,
+            "date": "2026-08-08",
+            "amount": "-22.78 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 86,
+            "date": "2026-08-08",
+            "amount": "-27.53 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 85,
+            "date": "2026-08-08",
+            "amount": "-209.25 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 84,
+            "date": "2026-08-07",
+            "amount": "-111.84 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 83,
+            "date": "2026-08-05",
+            "amount": "-78.28 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 82,
+            "date": "2026-08-05",
+            "amount": "-60.00 PLN",
+            "description": "NETFLIX.COM",
+            "counterparty": "Netflix International B.V.",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 81,
+            "date": "2026-08-03",
+            "amount": "-78.55 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 80,
+            "date": "2026-08-03",
+            "amount": "-50.42 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 79,
+            "date": "2026-08-01",
+            "amount": "-100.33 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 78,
+            "date": "2026-08-01",
+            "amount": "-311.05 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 77,
+            "date": "2026-08-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_transactions",
+      "input": {
+        "date_from": "2026-09-01",
+        "date_to": "2026-09-30",
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 147,
+            "date": "2026-09-30",
+            "amount": "-108.17 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 146,
+            "date": "2026-09-29",
+            "amount": "-110.72 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 145,
+            "date": "2026-09-28",
+            "amount": "-73.79 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 144,
+            "date": "2026-09-26",
+            "amount": "-24.82 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 143,
+            "date": "2026-09-26",
+            "amount": "-304.87 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 142,
+            "date": "2026-09-25",
+            "amount": "-12.87 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 141,
+            "date": "2026-09-25",
+            "amount": "-97.37 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 140,
+            "date": "2026-09-24",
+            "amount": "-154.42 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 139,
+            "date": "2026-09-23",
+            "amount": "-147.51 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 138,
+            "date": "2026-09-21",
+            "amount": "-21.63 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 137,
+            "date": "2026-09-21",
+            "amount": "-77.60 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 136,
+            "date": "2026-09-20",
+            "amount": "-99.65 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 135,
+            "date": "2026-09-19",
+            "amount": "-279.99 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 134,
+            "date": "2026-09-18",
+            "amount": "-23.45 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 133,
+            "date": "2026-09-18",
+            "amount": "-43.39 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 132,
+            "date": "2026-09-18",
+            "amount": "159.99 PLN",
+            "description": "Zwrot - Zalando",
+            "counterparty": "Zalando SE",
+            "category_id": 9,
+            "category": "Zakupy",
+            "internal_transfer": false
+          },
+          {
+            "id": 131,
+            "date": "2026-09-17",
+            "amount": "-173.43 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 233,
+            "date": "2026-09-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 130,
+            "date": "2026-09-15",
+            "amount": "-19.14 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 129,
+            "date": "2026-09-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 128,
+            "date": "2026-09-14",
+            "amount": "-83.64 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 127,
+            "date": "2026-09-12",
+            "amount": "-39.90 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 126,
+            "date": "2026-09-12",
+            "amount": "-241.49 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 125,
+            "date": "2026-09-12",
+            "amount": "-29.99 PLN",
+            "description": "SPOTIFY",
+            "counterparty": "Spotify AB",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 124,
+            "date": "2026-09-11",
+            "amount": "-50.42 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 123,
+            "date": "2026-09-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 122,
+            "date": "2026-09-09",
+            "amount": "-86.42 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 121,
+            "date": "2026-09-08",
+            "amount": "-5.82 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 120,
+            "date": "2026-09-06",
+            "amount": "-117.98 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 119,
+            "date": "2026-09-06",
+            "amount": "-27.08 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 118,
+            "date": "2026-09-06",
+            "amount": "-169.11 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 117,
+            "date": "2026-09-05",
+            "amount": "-235.29 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 116,
+            "date": "2026-09-05",
+            "amount": "-60.00 PLN",
+            "description": "NETFLIX.COM",
+            "counterparty": "Netflix International B.V.",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 115,
+            "date": "2026-09-04",
+            "amount": "-20.51 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 114,
+            "date": "2026-09-04",
+            "amount": "-74.54 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 113,
+            "date": "2026-09-01",
+            "amount": "-125.14 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 112,
+            "date": "2026-09-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_transactions",
+      "input": {
+        "date_from": "2026-10-01",
+        "date_to": "2026-10-31",
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 190,
+            "date": "2026-10-31",
+            "amount": "-24.36 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 189,
+            "date": "2026-10-31",
+            "amount": "-149.60 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 188,
+            "date": "2026-10-31",
+            "amount": "-219.12 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 187,
+            "date": "2026-10-30",
+            "amount": "-164.20 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 186,
+            "date": "2026-10-28",
+            "amount": "-107.68 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 185,
+            "date": "2026-10-27",
+            "amount": "-21.98 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 184,
+            "date": "2026-10-27",
+            "amount": "-37.87 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 183,
+            "date": "2026-10-26",
+            "amount": "-27.56 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 182,
+            "date": "2026-10-26",
+            "amount": "-169.73 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 181,
+            "date": "2026-10-24",
+            "amount": "-9.63 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 180,
+            "date": "2026-10-24",
+            "amount": "-45.54 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 179,
+            "date": "2026-10-24",
+            "amount": "-270.24 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 178,
+            "date": "2026-10-21",
+            "amount": "-159.84 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 177,
+            "date": "2026-10-20",
+            "amount": "-27.21 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 176,
+            "date": "2026-10-20",
+            "amount": "-192.15 PLN",
+            "description": "PGE OBROT FAKTURA",
+            "counterparty": "PGE Obrót S.A.",
+            "category_id": 6,
+            "category": "Rachunki",
+            "internal_transfer": false
+          },
+          {
+            "id": 175,
+            "date": "2026-10-19",
+            "amount": "-9.73 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 174,
+            "date": "2026-10-19",
+            "amount": "-118.06 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 173,
+            "date": "2026-10-18",
+            "amount": "-109.44 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 172,
+            "date": "2026-10-17",
+            "amount": "-124.21 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 171,
+            "date": "2026-10-17",
+            "amount": "-194.94 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 170,
+            "date": "2026-10-16",
+            "amount": "-28.96 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 169,
+            "date": "2026-10-16",
+            "amount": "-106.14 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 234,
+            "date": "2026-10-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 168,
+            "date": "2026-10-15",
+            "amount": "-6.63 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 167,
+            "date": "2026-10-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 166,
+            "date": "2026-10-13",
+            "amount": "-58.75 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 165,
+            "date": "2026-10-13",
+            "amount": "-120.61 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 164,
+            "date": "2026-10-12",
+            "amount": "-104.20 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 163,
+            "date": "2026-10-12",
+            "amount": "-29.99 PLN",
+            "description": "SPOTIFY",
+            "counterparty": "Spotify AB",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 162,
+            "date": "2026-10-10",
+            "amount": "-11.78 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 161,
+            "date": "2026-10-10",
+            "amount": "-223.52 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 160,
+            "date": "2026-10-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 159,
+            "date": "2026-10-08",
+            "amount": "-101.68 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 158,
+            "date": "2026-10-07",
+            "amount": "-16.79 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 157,
+            "date": "2026-10-07",
+            "amount": "-110.43 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 156,
+            "date": "2026-10-06",
+            "amount": "-12.10 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 155,
+            "date": "2026-10-05",
+            "amount": "-47.51 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 154,
+            "date": "2026-10-05",
+            "amount": "-60.00 PLN",
+            "description": "NETFLIX.COM",
+            "counterparty": "Netflix International B.V.",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 153,
+            "date": "2026-10-04",
+            "amount": "-162.62 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 152,
+            "date": "2026-10-03",
+            "amount": "-22.03 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 151,
+            "date": "2026-10-03",
+            "amount": "-193.95 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 150,
+            "date": "2026-10-02",
+            "amount": "-11.10 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 149,
+            "date": "2026-10-01",
+            "amount": "-52.38 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 148,
+            "date": "2026-10-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_transactions",
+      "input": {
+        "date_from": "2026-11-01",
+        "date_to": "2026-11-30",
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 222,
+            "date": "2026-11-30",
+            "amount": "-6.84 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 221,
+            "date": "2026-11-29",
+            "amount": "-35.71 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 220,
+            "date": "2026-11-28",
+            "amount": "-197.75 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 219,
+            "date": "2026-11-27",
+            "amount": "-100.90 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 236,
+            "date": "2026-11-26",
+            "amount": "-48.95 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 218,
+            "date": "2026-11-24",
+            "amount": "-168.46 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 217,
+            "date": "2026-11-22",
+            "amount": "-179.42 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 216,
+            "date": "2026-11-21",
+            "amount": "-44.53 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 215,
+            "date": "2026-11-21",
+            "amount": "-274.95 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 214,
+            "date": "2026-11-18",
+            "amount": "-12.77 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 213,
+            "date": "2026-11-18",
+            "amount": "159.99 PLN",
+            "description": "Zwrot - Zalando",
+            "counterparty": "Zalando SE",
+            "category_id": 9,
+            "category": "Zakupy",
+            "internal_transfer": false
+          },
+          {
+            "id": 212,
+            "date": "2026-11-16",
+            "amount": "-89.67 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 235,
+            "date": "2026-11-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 211,
+            "date": "2026-11-15",
+            "amount": "-21.20 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 210,
+            "date": "2026-11-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 209,
+            "date": "2026-11-14",
+            "amount": "-20.61 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 208,
+            "date": "2026-11-14",
+            "amount": "-243.02 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 207,
+            "date": "2026-11-13",
+            "amount": "-154.03 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 206,
+            "date": "2026-11-12",
+            "amount": "-109.25 PLN",
+            "description": "LIDL WARSZAWA",
+            "counterparty": "Lidl Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 205,
+            "date": "2026-11-12",
+            "amount": "-29.99 PLN",
+            "description": "SPOTIFY",
+            "counterparty": "Spotify AB",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 204,
+            "date": "2026-11-11",
+            "amount": "-91.08 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 203,
+            "date": "2026-11-10",
+            "amount": "-29.95 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 202,
+            "date": "2026-11-10",
+            "amount": "-70.70 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 201,
+            "date": "2026-11-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 200,
+            "date": "2026-11-09",
+            "amount": "-111.13 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 199,
+            "date": "2026-11-08",
+            "amount": "-47.93 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 198,
+            "date": "2026-11-07",
+            "amount": "-218.46 PLN",
+            "description": "ORLEN STACJA NR 123",
+            "counterparty": "ORLEN S.A.",
+            "category_id": 4,
+            "category": "Paliwo",
+            "internal_transfer": false
+          },
+          {
+            "id": 197,
+            "date": "2026-11-05",
+            "amount": "-60.00 PLN",
+            "description": "NETFLIX.COM",
+            "counterparty": "Netflix International B.V.",
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "internal_transfer": false
+          },
+          {
+            "id": 196,
+            "date": "2026-11-03",
+            "amount": "-24.22 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 195,
+            "date": "2026-11-02",
+            "amount": "-51.80 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 194,
+            "date": "2026-11-02",
+            "amount": "-23.70 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 193,
+            "date": "2026-11-02",
+            "amount": "-159.27 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 192,
+            "date": "2026-11-01",
+            "amount": "-177.30 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 191,
+            "date": "2026-11-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_transactions",
+      "input": {
+        "date_from": "2026-12-01",
+        "date_to": "2026-12-31",
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 225,
+            "date": "2026-12-03",
+            "amount": "-21.98 PLN",
+            "description": "ZABKA Z1234 WARSZAWA",
+            "counterparty": "Zabka Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 224,
+            "date": "2026-12-01",
+            "amount": "-91.93 PLN",
+            "description": "BIEDRONKA 1234 WARSZAWA",
+            "counterparty": "Jeronimo Martins Polska",
+            "category_id": 1,
+            "category": "Jedzenie",
+            "internal_transfer": false
+          },
+          {
+            "id": 223,
+            "date": "2026-12-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "compare_months",
+      "input": {
+        "month_a": "2026-11",
+        "month_b": "2026-12"
+      },
+      "result": {
+        "month_a": "2026-11",
+        "month_b": "2026-12",
+        "categories": [
+          {
+            "category_id": null,
+            "category": null,
+            "spent_a": "48.95 EUR",
+            "spent_b": "0.00 EUR",
+            "change": "-48.95 EUR"
+          },
+          {
+            "category_id": 1,
+            "category": "Jedzenie",
+            "spent_a": "1589.00 PLN",
+            "spent_b": "113.91 PLN",
+            "change": "-1475.09 PLN"
+          },
+          {
+            "category_id": 4,
+            "category": "Paliwo",
+            "spent_a": "934.18 PLN",
+            "spent_b": "0.00 PLN",
+            "change": "-934.18 PLN"
+          },
+          {
+            "category_id": 7,
+            "category": "Subskrypcje",
+            "spent_a": "89.99 PLN",
+            "spent_b": "0.00 PLN",
+            "change": "-89.99 PLN"
+          },
+          {
+            "category_id": null,
+            "category": null,
+            "spent_a": "3641.47 PLN",
+            "spent_b": "2500.00 PLN",
+            "change": "-1141.47 PLN"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_uncategorized",
+      "input": {
+        "limit": 500
+      },
+      "result": {
+        "transactions": [
+          {
+            "id": 223,
+            "date": "2026-12-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 236,
+            "date": "2026-11-26",
+            "amount": "-48.95 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 212,
+            "date": "2026-11-16",
+            "amount": "-89.67 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 235,
+            "date": "2026-11-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 210,
+            "date": "2026-11-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 201,
+            "date": "2026-11-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 195,
+            "date": "2026-11-02",
+            "amount": "-51.80 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 191,
+            "date": "2026-11-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 234,
+            "date": "2026-10-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 167,
+            "date": "2026-10-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 166,
+            "date": "2026-10-13",
+            "amount": "-58.75 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 160,
+            "date": "2026-10-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 148,
+            "date": "2026-10-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 233,
+            "date": "2026-09-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 129,
+            "date": "2026-09-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 128,
+            "date": "2026-09-14",
+            "amount": "-83.64 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 123,
+            "date": "2026-09-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 120,
+            "date": "2026-09-06",
+            "amount": "-117.98 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 112,
+            "date": "2026-09-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 232,
+            "date": "2026-08-17",
+            "amount": "-43.92 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 231,
+            "date": "2026-08-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 95,
+            "date": "2026-08-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 89,
+            "date": "2026-08-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 230,
+            "date": "2026-08-09",
+            "amount": "-40.72 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 84,
+            "date": "2026-08-07",
+            "amount": "-111.84 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 81,
+            "date": "2026-08-03",
+            "amount": "-78.55 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 79,
+            "date": "2026-08-01",
+            "amount": "-100.33 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 77,
+            "date": "2026-08-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 229,
+            "date": "2026-07-26",
+            "amount": "-32.32 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 66,
+            "date": "2026-07-22",
+            "amount": "-106.93 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 228,
+            "date": "2026-07-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 55,
+            "date": "2026-07-15",
+            "amount": "-81.60 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 54,
+            "date": "2026-07-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 53,
+            "date": "2026-07-14",
+            "amount": "-87.85 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 46,
+            "date": "2026-07-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 32,
+            "date": "2026-07-01",
+            "amount": "-2500.00 PLN",
+            "description": "Czynsz za mieszkanie",
+            "counterparty": "Spółdzielnia Mieszkaniowa Przykład",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 17,
+            "date": "2026-06-17",
+            "amount": "-114.80 PLN",
+            "description": "PIZZERIA DEMO",
+            "counterparty": "Pizzeria Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 227,
+            "date": "2026-06-15",
+            "amount": "230.00 EUR",
+            "description": "Przelew własny z konta PLN",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 13,
+            "date": "2026-06-15",
+            "amount": "-1000.00 PLN",
+            "description": "Przelew własny na konto EUR",
+            "counterparty": "Jan Demo",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 226,
+            "date": "2026-06-11",
+            "amount": "-23.66 EUR",
+            "description": "BOOKING.COM",
+            "counterparty": "Booking.com B.V.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          },
+          {
+            "id": 8,
+            "date": "2026-06-10",
+            "amount": "8500.00 PLN",
+            "description": "Wynagrodzenie",
+            "counterparty": "ACME Sp. z o.o.",
+            "category_id": null,
+            "category": null,
+            "internal_transfer": false
+          }
+        ]
+      }
+    },
+    {
+      "tool": "list_categories",
+      "input": {},
+      "result": {
+        "categories": [
+          {
+            "id": 1,
+            "name": "Jedzenie"
+          },
+          {
+            "id": 2,
+            "name": "Restauracje"
+          },
+          {
+            "id": 3,
+            "name": "Transport"
+          },
+          {
+            "id": 4,
+            "name": "Paliwo"
+          },
+          {
+            "id": 5,
+            "name": "Mieszkanie"
+          },
+          {
+            "id": 6,
+            "name": "Rachunki"
+          },
+          {
+            "id": 7,
+            "name": "Subskrypcje"
+          },
+          {
+            "id": 8,
+            "name": "Zdrowie"
+          },
+          {
+            "id": 9,
+            "name": "Zakupy"
+          },
+          {
+            "id": 10,
+            "name": "Rozrywka"
+          },
+          {
+            "id": 11,
+            "name": "Zwierzęta"
+          },
+          {
+            "id": 12,
+            "name": "Przelewy własne"
+          },
+          {
+            "id": 13,
+            "name": "Przychody"
+          },
+          {
+            "id": 14,
+            "name": "Inne"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "list_proposed_rules",
+      "input": {},
+      "result": {
+        "rules": [
+          {
+            "id": 91,
+            "pattern": "Pizzeria Demo",
+            "field": "counterparty",
+            "match_type": "contains",
+            "category_id": 2,
+            "category": "Restauracje"
+          },
+          {
+            "id": 92,
+            "pattern": "Spółdzielnia Mieszkaniowa Przykład",
+            "field": "counterparty",
+            "match_type": "contains",
+            "category_id": 5,
+            "category": "Mieszkanie"
+          },
+          {
+            "id": 93,
+            "pattern": "ACME Sp. z o.o.",
+            "field": "counterparty",
+            "match_type": "contains",
+            "category_id": 13,
+            "category": "Przychody"
+          }
+        ]
+      }
+    },
+    {
+      "tool": "get_sync_status",
+      "input": {},
+      "result": {
+        "last_sync": {
+          "started_at": "2026-12-03T19:30:53.999454+01:00",
+          "finished_at": "2026-12-03T19:30:54.002912+01:00",
+          "status": "success",
+          "fetched": 11,
+          "inserted": 11,
+          "error": null
+        },
+        "consent": {
+          "bank": "Demo Bank",
+          "valid_until": "2027-02-01T19:30:53.945266+01:00",
+          "days_left": 60,
+          "expired": false,
+          "expiring_soon": false
+        },
+        "accesses": [
+          {
+            "account_id": 1,
+            "name": "Konto osobiste",
+            "used": 0,
+            "remaining": 4
+          },
+          {
+            "account_id": 2,
+            "name": "Konto walutowe EUR",
+            "used": 0,
+            "remaining": 4
+          }
+        ]
+      }
+    }
+  ]
+}
