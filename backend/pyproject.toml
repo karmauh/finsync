@@ -45,6 +45,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "S", "PT"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
 "src/finsync/providers/demo.py" = ["S311"]
+"src/finsync/schedule/*.py" = ["S603"]
 
 [tool.mypy]
 strict = true

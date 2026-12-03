@@ -1,5 +1,9 @@
+import logging
+import os
 import secrets
+import sys
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from typing import Annotated, NoReturn
 
 import httpx
@@ -15,7 +19,7 @@ from finsync.db.backup import backup_database
 from finsync.db.session import init_db, open_engine
 from finsync.providers.base import BankAccount, BankProvider, ProviderError
 from finsync.providers.demo import DemoProvider
-from finsync.providers.enable_banking.client import EnableBankingClient
+from finsync.providers.enable_banking.client import API_BASE_URL, EnableBankingClient
 from finsync.providers.enable_banking.connect import (
     DEFAULT_ASPSP_NAME,
     AuthorizationError,
@@ -30,6 +34,20 @@ from finsync.providers.enable_banking.redirect import (
 )
 from finsync.reports.formatting import format_minor
 from finsync.reports.queries import monthly_totals
+from finsync.schedule.launchd import (
+    LaunchAgent,
+    Launchctl,
+    LaunchctlError,
+    agent_log_dir,
+    agent_plist_path,
+    project_dir,
+    scheduled_command,
+)
+from finsync.schedule.logs import configure_logging
+from finsync.schedule.network import NETWORK_WAIT_SECONDS, tcp_probe, wait_for_network
+from finsync.schedule.notify import Alert, alerts, notify
+from finsync.schedule.plist import LABEL, describe_times, render_plist
+from finsync.schedule.process import run_quietly
 from finsync.secrets import (
     EmptySecretError,
     InvalidBankSessionError,
@@ -40,13 +58,14 @@ from finsync.secrets import (
 )
 from finsync.sync.api_calls import ApiCallRecorder
 from finsync.sync.budget import AccessBudget
-from finsync.sync.runner import SyncResult, SyncRunner
+from finsync.sync.runner import AccountSyncResult, SyncResult, SyncRunner
 
 ProviderFactory = Callable[[Settings, Clock], BankProvider]
 RedirectReceiver = Callable[[str, str], str]
 NOT_CONFIGURED = "Enable Banking is not configured. Set EB_APP_ID and EB_PRIVATE_KEY_PATH in .env."
 RENEW_HINT = "Run 'finsync connect' to renew it."
 HTTP_TIMEOUT_SECONDS = 30.0
+HTTPS_PORT = 443
 
 
 def new_http_client() -> httpx.Client:
@@ -57,6 +76,19 @@ def new_state() -> str:
     return secrets.token_urlsafe(16)
 
 
+def current_executable() -> Path:
+    return Path(sys.executable)
+
+
+def wait_for_bank_api() -> bool:
+    host = httpx.URL(API_BASE_URL).host
+    return wait_for_network(lambda: tcp_probe(host, HTTPS_PORT))
+
+
+class CommandError(Exception):
+    pass
+
+
 def build_app(
     store: SecretStore,
     settings_factory: Callable[[], Settings] = get_settings,
@@ -65,6 +97,11 @@ def build_app(
     http_factory: Callable[[], httpx.Client] = new_http_client,
     redirect_receiver: RedirectReceiver | None = None,
     state_factory: Callable[[], str] = new_state,
+    launchctl: Launchctl = run_quietly,
+    user_id: Callable[[], int] = os.getuid,
+    executable: Callable[[], Path] = current_executable,
+    network_ready: Callable[[], bool] = wait_for_bank_api,
+    notifier: Callable[[str, str], bool] = notify,
 ) -> typer.Typer:
     active_clock = clock or SystemClock()
     vault = Secrets(store)
@@ -73,6 +110,49 @@ def build_app(
         help="Manage secrets stored in the macOS Keychain.", no_args_is_help=True
     )
     app.add_typer(secret_app, name="secret")
+    schedule_app = typer.Typer(help="Manage the background sync schedule.", no_args_is_help=True)
+    app.add_typer(schedule_app, name="schedule")
+
+    def launch_agent() -> LaunchAgent:
+        return LaunchAgent(agent_plist_path(Path.home()), user_id(), launchctl)
+
+    @schedule_app.command("install", help="Install and load the launchd agent.")
+    def schedule_install() -> None:
+        log_dir = agent_log_dir(Path.home())
+        program = executable()
+        content = render_plist(scheduled_command(program), project_dir(program), log_dir)
+        agent = launch_agent()
+        try:
+            agent.install(content)
+        except LaunchctlError as error:
+            _fail(str(error))
+        log_dir.mkdir(parents=True, exist_ok=True)
+        typer.echo(f"Installed {LABEL}: daily at {describe_times()}.")
+        typer.echo(f"Plist: {agent.plist_path}")
+        typer.echo(f"Logs: {log_dir}")
+
+    @schedule_app.command("uninstall", help="Unload and remove the launchd agent.")
+    def schedule_uninstall() -> None:
+        if launch_agent().uninstall():
+            typer.echo(f"Removed {LABEL}.")
+        else:
+            typer.echo(f"{LABEL} is not installed.")
+
+    @schedule_app.command("status", help="Show whether the launchd agent is installed.")
+    def schedule_status() -> None:
+        agent = launch_agent()
+        loaded = agent.is_loaded()
+        installed = agent.plist_path.exists()
+        reinstall = "Run 'finsync schedule install' again."
+        if installed and not loaded:
+            _fail(f"{LABEL} is installed but not loaded. {reinstall}")
+        if loaded and not installed:
+            _fail(f"{LABEL} is loaded but its plist is missing. {reinstall}")
+        if not installed:
+            typer.echo(f"{LABEL} is not installed. Run 'finsync schedule install'.")
+            return
+        typer.echo(f"{LABEL} is installed and loaded. Runs daily at {describe_times()}.")
+        typer.echo(f"Logs: {agent_log_dir(Path.home())}")
 
     @app.command(help="Print the installed version.")
     def version() -> None:
@@ -148,11 +228,7 @@ def build_app(
 
     def report_sync(result: SyncResult, settings: Settings) -> None:
         for account in result.accounts:
-            prefix = f"{account.iban_masked} {account.currency}"
-            if account.error is None:
-                typer.echo(f"{prefix}: fetched {account.fetched}, new {account.inserted}")
-            else:
-                typer.echo(f"{prefix}: error: {account.error}")
+            typer.echo(_account_line(account))
         if result.error is not None:
             _fail(result.error)
         if not result.ok:
@@ -161,26 +237,82 @@ def build_app(
         typer.echo(f"Backup: {target}")
 
     @app.command(help="Fetch transactions from the bank.")
-    def sync() -> None:
+    def sync(
+        scheduled: Annotated[
+            bool,
+            typer.Option(
+                "--scheduled",
+                help="Run as the background job: wait for network, log and notify.",
+            ),
+        ] = False,
+    ) -> None:
         settings = settings_factory()
+        if scheduled:
+            run_scheduled_sync(settings)
+            return
+        try:
+            result = collect(settings)
+        except CommandError as error:
+            _fail(str(error))
+        report_sync(result, settings)
+
+    def collect(settings: Settings) -> SyncResult:
         if provider_factory is None and not settings.demo_mode:
             app_id, private_key = _enable_banking_credentials(settings)
             try:
                 session = vault.load_bank_session()
             except InvalidBankSessionError as error:
-                _fail(str(error))
+                raise CommandError(str(error)) from error
             if session is None:
-                _fail("No bank session found. Run 'finsync connect' first.")
+                raise CommandError("No bank session found. Run 'finsync connect' first.")
             with open_engine(settings.database_path) as engine:
                 init_db(engine)
-                result = run_bank_sync(engine, app_id, private_key, session.accounts)
-        else:
-            provider = (provider_factory or _default_provider)(settings, active_clock)
+                return run_bank_sync(engine, app_id, private_key, session.accounts)
+        provider = (provider_factory or _default_provider)(settings, active_clock)
+        with open_engine(settings.database_path) as engine:
+            init_db(engine)
+            runner = SyncRunner(engine, provider, active_clock, vault.get_or_create_iban_salt())
+            return runner.run()
+
+    def deliver(logger: logging.Logger, found: Sequence[Alert]) -> None:
+        for alert in found:
+            if notifier(alert.title, alert.message):
+                logger.info("Notification: %s", alert.title)
+            else:
+                logger.warning("Notification could not be shown: %s", alert.title)
+
+    def run_scheduled_sync(settings: Settings) -> None:
+        logger = configure_logging(agent_log_dir(Path.home()))
+        logger.info("Scheduled sync started.")
+        if not network_ready():
+            unavailable = f"Network unavailable after {NETWORK_WAIT_SECONDS:.0f} seconds."
+            logger.warning("%s Sync skipped.", unavailable)
+            deliver(logger, [Alert("finsync: sync skipped", unavailable)])
+            _fail(f"{unavailable} Sync skipped.")
+        try:
+            result = collect(settings)
+        except CommandError as error:
+            result = SyncResult(accounts=(), error=str(error))
+        for account in result.accounts:
+            line = _account_line(account)
+            typer.echo(line)
+            logger.log(logging.INFO if account.error is None else logging.ERROR, line)
+        if result.error is not None:
+            typer.echo(f"Error: {result.error}", err=True)
+            logger.error(result.error)
+        if result.ok:
+            target = backup_database(settings.database_path, settings.backup_dir, active_clock)
+            typer.echo(f"Backup: {target}")
+            logger.info("Backup: %s", target)
+        consent = None
+        if settings.database_path.is_file():
             with open_engine(settings.database_path) as engine:
-                init_db(engine)
-                runner = SyncRunner(engine, provider, active_clock, vault.get_or_create_iban_salt())
-                result = runner.run()
-        report_sync(result, settings)
+                consent = consent_report(engine, active_clock)
+        deliver(logger, alerts(consent, result))
+        if not result.ok:
+            logger.error("Scheduled sync failed.")
+            raise typer.Exit(code=1)
+        logger.info("Scheduled sync finished.")
 
     @app.command(help="Connect a bank account through Enable Banking, then sync it.")
     def connect(
@@ -190,7 +322,10 @@ def build_app(
         ] = False,
     ) -> None:
         settings = settings_factory()
-        app_id, private_key = _enable_banking_credentials(settings)
+        try:
+            app_id, private_key = _enable_banking_credentials(settings)
+        except CommandError as error:
+            _fail(str(error))
 
         def paste_redirect(url: str) -> str:
             typer.echo("Open this URL in your browser:")
@@ -290,10 +425,17 @@ def _default_provider(settings: Settings, clock: Clock) -> BankProvider:
 
 def _enable_banking_credentials(settings: Settings) -> tuple[str, bytes]:
     if not settings.eb_app_id or settings.eb_private_key_path is None:
-        _fail(NOT_CONFIGURED)
+        raise CommandError(NOT_CONFIGURED)
     if not settings.eb_private_key_path.is_file():
-        _fail(f"Private key not found at {settings.eb_private_key_path}.")
+        raise CommandError(f"Private key not found at {settings.eb_private_key_path}.")
     return settings.eb_app_id, settings.eb_private_key_path.read_bytes()
+
+
+def _account_line(account: AccountSyncResult) -> str:
+    prefix = f"{account.iban_masked} {account.currency}"
+    if account.error is None:
+        return f"{prefix}: fetched {account.fetched}, new {account.inserted}"
+    return f"{prefix}: error: {account.error}"
 
 
 def _require_database(settings: Settings) -> None:
