@@ -2,7 +2,7 @@
 
 Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
 
-> **Status:** early development (stage 1 — database, demo provider and sync).
+> **Status:** early development (stage 2 — Enable Banking connection for Bank Millennium).
 
 ## Highlights
 
@@ -30,6 +30,18 @@ uv run finsync stats
 
 In demo mode `sync` loads about six months of generated transactions for a PLN and a EUR account. Running it again adds no duplicates. After every successful sync a copy of the database is written to the `backups` directory next to it; the newest 14 copies are kept. `uv run finsync backup` writes a copy on demand.
 
+## Connecting a real bank account
+
+finsync connects to Bank Millennium through Enable Banking with read-only access. Set `DEMO_MODE=false`, `EB_APP_ID` and `EB_PRIVATE_KEY_PATH` in `.env`, then:
+
+```bash
+uv run finsync connect          # authorize in the browser, store the session, run the first sync
+uv run finsync sync             # fetch new transactions (at most 4 bank accesses per account per day)
+uv run finsync consent-status   # days left until the consent must be renewed
+```
+
+See [docs/enable-banking-setup.md](docs/enable-banking-setup.md) for the full setup, including the manual `--manual` variant.
+
 ## Configuration
 
 Copy `.env.example` to `.env` in the repository root. The `.env` file holds paths and flags only; secrets go to the Keychain:
@@ -38,6 +50,8 @@ Copy `.env.example` to `.env` in the repository root. The `.env` file holds path
 uv run finsync secret set anthropic_api_key
 uv run finsync secret status
 ```
+
+The IBAN hash salt and the Enable Banking session are written to the Keychain automatically.
 
 | Variable | Default | Purpose |
 |---|---|---|
