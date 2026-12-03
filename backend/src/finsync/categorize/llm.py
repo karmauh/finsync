@@ -1,10 +1,12 @@
 import json
+import shutil
+import subprocess
+import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-import anthropic
 from sqlmodel import Session, col, select
 
 from finsync.categorize.rules import (
@@ -28,7 +30,7 @@ from finsync.reports.formatting import format_minor
 
 BATCH_SIZE = 50
 MIN_PATTERN_LENGTH = 3
-MAX_TOKENS = 16000
+CLAUDE_TIMEOUT_SECONDS = 600
 SYSTEM_PROMPT = (
     "You categorize Polish bank transactions. Choose exactly one category for each "
     "transaction from the given list. Reply with JSON only, in the form "
@@ -53,25 +55,58 @@ class LlmClient(Protocol):
     def complete(self, system: str, prompt: str) -> str: ...
 
 
-class AnthropicLlmClient:
-    def __init__(self, api_key: str, model: str) -> None:
-        self._client = anthropic.Anthropic(api_key=api_key)
+class ClaudeCodeLlmClient:
+    def __init__(self, executable: str, model: str) -> None:
+        self._executable = executable
         self._model = model
 
     def complete(self, system: str, prompt: str) -> str:
+        command = [
+            self._executable,
+            "-p",
+            "--output-format",
+            "json",
+            "--model",
+            self._model,
+            "--system-prompt",
+            system,
+            "--tools",
+            "",
+            "--no-session-persistence",
+            "--strict-mcp-config",
+        ]
         try:
-            response = self._client.messages.create(
-                model=self._model,
-                max_tokens=MAX_TOKENS,
-                system=system,
-                output_config={"effort": "low"},
-                messages=[{"role": "user", "content": prompt}],
-            )
-        except anthropic.APIError as error:
-            raise LlmError(f"Anthropic API error: {error}") from error
-        if response.stop_reason != "end_turn":
-            raise LlmError(f"Anthropic API stopped early: {response.stop_reason}.")
-        return "".join(block.text for block in response.content if block.type == "text")
+            with tempfile.TemporaryDirectory() as workdir:
+                completed = subprocess.run(
+                    command,
+                    input=prompt,
+                    capture_output=True,
+                    text=True,
+                    cwd=workdir,
+                    check=False,
+                    timeout=CLAUDE_TIMEOUT_SECONDS,
+                )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise LlmError(f"Claude Code could not be run: {error}") from error
+        if completed.returncode != 0:
+            raise LlmError(f"Claude Code exited with code {completed.returncode}.")
+        try:
+            output = json.loads(completed.stdout)
+        except json.JSONDecodeError as error:
+            raise LlmError("Claude Code returned output that is not JSON.") from error
+        if not isinstance(output, dict):
+            raise LlmError("Claude Code returned output that is not a JSON object.")
+        result = output.get("result")
+        if output.get("is_error") or not isinstance(result, str):
+            raise LlmError(f"Claude Code reported an error: {result}")
+        return result
+
+
+def claude_code_client(model: str) -> LlmClient | None:
+    executable = shutil.which("claude")
+    if executable is None:
+        return None
+    return ClaudeCodeLlmClient(executable, model)
 
 
 @dataclass(frozen=True)

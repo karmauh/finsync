@@ -23,12 +23,10 @@ from finsync.db.models import (
     Transaction,
 )
 from finsync.providers.base import BankAccount, BankBalance, BankTransaction
-from finsync.secrets import SecretName
 from tests.fakes import FakeBankProvider, FakeLlmClient, FixedClock, InMemorySecretStore
 
 NOW = datetime(2026, 12, 3, 8, 0, tzinfo=UTC)
 CREATED = datetime(2026, 12, 1, tzinfo=UTC)
-API_KEY = "sk-ant-test"
 MODEL = "claude-test-model"
 MAIN = BankAccount(
     external_uid="uid-1",
@@ -37,16 +35,16 @@ MAIN = BankAccount(
     currency="PLN",
 )
 
-AppFactory = Callable[[FakeLlmClient, dict[SecretName, str]], typer.Typer]
+AppFactory = Callable[[FakeLlmClient | None], typer.Typer]
 
 
 class RecordingLlmFactory:
-    def __init__(self, client: FakeLlmClient) -> None:
+    def __init__(self, client: FakeLlmClient | None) -> None:
         self.client = client
-        self.calls: list[tuple[str, str]] = []
+        self.calls: list[str] = []
 
-    def __call__(self, api_key: str, model: str) -> LlmClient:
-        self.calls.append((api_key, model))
+    def __call__(self, model: str) -> LlmClient | None:
+        self.calls.append(model)
         return self.client
 
 
@@ -73,11 +71,11 @@ def make_app(db_path: Path, factories: list[RecordingLlmFactory]) -> AppFactory:
         balances={"uid-1": BankBalance(1_000_000, "PLN", date(2026, 12, 1))},
     )
 
-    def factory(client: FakeLlmClient, secrets: dict[SecretName, str]) -> typer.Typer:
+    def factory(client: FakeLlmClient | None) -> typer.Typer:
         llm_factory = RecordingLlmFactory(client)
         factories.append(llm_factory)
         return build_app(
-            InMemorySecretStore(secrets),
+            InMemorySecretStore(),
             settings_factory=lambda: settings,
             clock=FixedClock(NOW),
             provider_factory=lambda _s, _c: provider,
@@ -159,9 +157,9 @@ def test_categorize_asks_llm_about_what_rules_left_and_saves_answer(
 ) -> None:
     add_transactions(engine, "BIEDRONKA 1234", "SKLEP U JANA")
     client = FakeLlmClient([answer(2, "Zakupy", "Sklep u Jana")])
-    app = make_app(client, {SecretName.ANTHROPIC_API_KEY: API_KEY})
+    app = make_app(client)
 
-    result = runner.invoke(app, ["categorize"])
+    result = runner.invoke(app, ["categorize", "--llm"])
 
     shopping = category_id(engine, "Zakupy")
     assert (
@@ -174,7 +172,7 @@ def test_categorize_asks_llm_about_what_rules_left_and_saves_answer(
     ) == (
         0,
         "Updated by rules: 1\nCategorized by LLM: 1\nProposed rules: 1\nUncategorized: 0 of 2\n",
-        [(API_KEY, MODEL)],
+        [MODEL],
         [[2]],
         [
             ("BIEDRONKA 1234", category_id(engine, "Jedzenie"), CategorySource.RULE_MANUAL),
@@ -184,21 +182,40 @@ def test_categorize_asks_llm_about_what_rules_left_and_saves_answer(
     )
 
 
-def test_categorize_without_api_key_does_not_ask_llm(
+def test_categorize_without_llm_flag_does_not_ask_llm(
     runner: CliRunner,
     make_app: AppFactory,
     factories: list[RecordingLlmFactory],
     engine: Engine,
 ) -> None:
     add_transactions(engine, "BIEDRONKA 1234", "SKLEP U JANA")
-    app = make_app(FakeLlmClient(), {})
+    client = FakeLlmClient()
+    app = make_app(client)
 
     result = runner.invoke(app, ["categorize"])
 
-    assert (result.exit_code, result.stdout, factories[0].calls) == (
+    assert (result.exit_code, result.stdout, factories[0].calls, client.requests) == (
         0,
         "Updated by rules: 1\nUncategorized: 1 of 2\n",
         [],
+        [],
+    )
+
+
+def test_categorize_with_llm_flag_without_claude_code_fails_before_any_change(
+    runner: CliRunner, make_app: AppFactory, engine: Engine
+) -> None:
+    add_transactions(engine, "BIEDRONKA 1234", "SKLEP U JANA")
+    app = make_app(None)
+
+    result = runner.invoke(app, ["categorize", "--llm"])
+
+    assert (result.exit_code, result.stdout, result.stderr, categories(engine)) == (
+        1,
+        "",
+        "Error: Claude Code CLI not found. Install Claude Code and log in, "
+        "or run 'finsync categorize' without --llm.\n",
+        [("BIEDRONKA 1234", None, None), ("SKLEP U JANA", None, None)],
     )
 
 
@@ -207,9 +224,9 @@ def test_categorize_with_nothing_left_after_rules_sends_nothing(
 ) -> None:
     add_transactions(engine, "BIEDRONKA 1234")
     client = FakeLlmClient()
-    app = make_app(client, {SecretName.ANTHROPIC_API_KEY: API_KEY})
+    app = make_app(client)
 
-    result = runner.invoke(app, ["categorize"])
+    result = runner.invoke(app, ["categorize", "--llm"])
 
     assert (result.exit_code, result.stdout, client.requests) == (
         0,
@@ -223,9 +240,9 @@ def test_categorize_reports_llm_error_and_keeps_rule_results(
 ) -> None:
     add_transactions(engine, "BIEDRONKA 1234", "SKLEP U JANA")
     client = FakeLlmClient(error=LlmError("Anthropic API error: overloaded."))
-    app = make_app(client, {SecretName.ANTHROPIC_API_KEY: API_KEY})
+    app = make_app(client)
 
-    result = runner.invoke(app, ["categorize"])
+    result = runner.invoke(app, ["categorize", "--llm"])
 
     assert (result.exit_code, result.stdout, result.stderr, categories(engine)) == (
         1,
@@ -245,7 +262,7 @@ def test_sync_never_asks_llm(
     engine: Engine,
 ) -> None:
     client = FakeLlmClient()
-    app = make_app(client, {SecretName.ANTHROPIC_API_KEY: API_KEY})
+    app = make_app(client)
 
     result = runner.invoke(app, ["sync"])
 

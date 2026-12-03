@@ -56,10 +56,11 @@ A scheduled run waits up to 60 seconds for the network, logs to `~/Library/Logs/
 
 ## Categorization
 
-Every `sync` applies the active rules to all transactions; `finsync categorize` does the same and then, when an Anthropic API key is stored in the Keychain, asks the model set in `LLM_MODEL` about the transactions that are still uncategorized.
+Every `sync` applies the active rules to all transactions; `finsync categorize` does the same. With `--llm` it then asks Claude about the transactions that are still uncategorized. The request goes through the [Claude Code](https://claude.com/claude-code) CLI (`claude -p`), so it uses your Claude subscription and needs no API key; Claude Code must be installed and logged in.
 
 ```bash
-uv run finsync categorize                        # apply rules, then the LLM if a key is set
+uv run finsync categorize                        # apply rules
+uv run finsync categorize --llm                  # apply rules, then ask Claude about the rest
 uv run finsync coverage                          # share of transactions per category source
 uv run finsync rules list --status proposed      # rules suggested by the LLM
 uv run finsync rules approve 91                  # activate a proposed rule and apply it
@@ -71,19 +72,12 @@ uv run finsync rules add "pge\s+obr" -c Rachunki --field counterparty --regex --
 - About 90 starter rules for common Polish merchants are loaded from `seed_rules.yaml` when the database is created; a rejected starter rule never comes back.
 - `contains` rules ignore case and Polish diacritics; `regex` rules are case-insensitive. Manual rules win over learned ones, then higher priority, then the newer rule.
 - Category sources rank `manual` > `rule_manual` > `rule_learned` > `llm`; a lower source never overwrites a higher one. A new, approved or rejected rule is applied to earlier transactions, except manually categorized ones.
-- The LLM receives only the description, counterparty and amount of uncategorized transactions, in batches of 50, after IBANs, account numbers and card numbers are masked. Its answers get the `llm` source and may propose rules (`learned`, `proposed`) on the counterparty or, without one, on the description. Proposed rules do nothing until approved.
+- Claude runs without tools, MCP servers or a saved session, and receives only the description, counterparty and amount of uncategorized transactions, in batches of 50, after IBANs, account numbers and card numbers are masked. Its answers get the `llm` source and may propose rules (`learned`, `proposed`) on the counterparty or, without one, on the description. Proposed rules do nothing until approved.
 - Transfers between your own accounts are marked as internal when the counterparty account matches one of the synced accounts.
 
 ## Configuration
 
-Copy `.env.example` to `.env` in the repository root. The `.env` file holds paths and flags only; secrets go to the Keychain:
-
-```bash
-uv run finsync secret set anthropic_api_key
-uv run finsync secret status
-```
-
-The IBAN hash salt and the Enable Banking session are written to the Keychain automatically.
+Copy `.env.example` to `.env` in the repository root. The `.env` file holds paths and flags only; secrets go to the Keychain. The IBAN hash salt and the Enable Banking session are written there automatically; `uv run finsync secret status` shows what is stored.
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -92,7 +86,7 @@ The IBAN hash salt and the Enable Banking session are written to the Keychain au
 | `EB_APP_ID` | — | Enable Banking application ID |
 | `EB_PRIVATE_KEY_PATH` | — | Path to the RSA private key (`chmod 600`, outside the repo) |
 | `EB_REDIRECT_URL` | `http://localhost:8765/callback` | OAuth redirect handled by `finsync connect` |
-| `LLM_MODEL` | `claude-haiku-5-5` | Model used for optional LLM categorization |
+| `LLM_MODEL` | `claude-haiku-5-5` | Model passed to Claude Code by `categorize --llm` |
 
 ## Development
 

@@ -12,7 +12,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from finsync import __version__
-from finsync.categorize.llm import AnthropicLlmClient, LlmClient, LlmError, categorize_with_llm
+from finsync.categorize.llm import LlmClient, LlmError, categorize_with_llm, claude_code_client
 from finsync.categorize.rules import InvalidPatternError, validate_pattern
 from finsync.categorize.seed import default_seed_rules, load_seed_rules
 from finsync.categorize.service import apply_rules
@@ -68,6 +68,10 @@ from finsync.sync.runner import AccountSyncResult, SyncResult, SyncRunner
 ProviderFactory = Callable[[Settings, Clock], BankProvider]
 RedirectReceiver = Callable[[str, str], str]
 NOT_CONFIGURED = "Enable Banking is not configured. Set EB_APP_ID and EB_PRIVATE_KEY_PATH in .env."
+CLAUDE_CODE_MISSING = (
+    "Claude Code CLI not found. Install Claude Code and log in, "
+    "or run 'finsync categorize' without --llm."
+)
 RENEW_HINT = "Run 'finsync connect' to renew it."
 HTTP_TIMEOUT_SECONDS = 30.0
 HTTPS_PORT = 443
@@ -107,7 +111,7 @@ def build_app(
     executable: Callable[[], Path] = current_executable,
     network_ready: Callable[[], bool] = wait_for_bank_api,
     notifier: Callable[[str, str], bool] = notify,
-    llm_factory: Callable[[str, str], LlmClient] = AnthropicLlmClient,
+    llm_factory: Callable[[str], LlmClient | None] = claude_code_client,
 ) -> typer.Typer:
     active_clock = clock or SystemClock()
     vault = Secrets(store)
@@ -517,15 +521,21 @@ def build_app(
         change_rule_status(rule_id, RuleStatus.REJECTED, _rejection_refusal, "Rejected")
 
     @app.command(help="Categorize transactions with the active rules.")
-    def categorize() -> None:
+    def categorize(
+        llm: Annotated[
+            bool,
+            typer.Option("--llm", help="Then ask Claude through Claude Code about what is left."),
+        ] = False,
+    ) -> None:
         settings = settings_factory()
         _require_database(settings)
-        api_key = vault.anthropic_api_key()
+        client = llm_factory(settings.llm_model) if llm else None
+        if llm and client is None:
+            _fail(CLAUDE_CODE_MISSING)
         with open_engine(settings.database_path) as engine:
             prepare_database(engine)
             typer.echo(f"Updated by rules: {categorize_all(engine)}")
-            if api_key is not None:
-                client = llm_factory(api_key, settings.llm_model)
+            if client is not None:
                 with Session(engine) as session:
                     try:
                         outcome = categorize_with_llm(session, client, active_clock.now())
