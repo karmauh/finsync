@@ -2,6 +2,9 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPrivateKey
 from sqlalchemy import Engine
 
 from finsync.db.session import create_db_engine, init_db
@@ -63,3 +66,17 @@ def engine(db_path: Path, make_engine: Callable[[Path], Engine]) -> Engine:
     db_engine = make_engine(db_path)
     init_db(db_engine)
     return db_engine
+
+
+@pytest.fixture(scope="session")
+def eb_private_key() -> RSAPrivateKey:
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.fixture(scope="session")
+def eb_private_key_pem(eb_private_key: RSAPrivateKey) -> bytes:
+    return eb_private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -46,6 +47,8 @@ class FakeBankProvider:
     failing_balances: set[str] = field(default_factory=set)
     fail_listing: bool = False
     requests: list[tuple[str, date, date]] = field(default_factory=list)
+    balance_requests: list[str] = field(default_factory=list)
+    call_log: Callable[[str, int | None], None] | None = None
 
     @property
     def name(self) -> str:
@@ -60,6 +63,9 @@ class FakeBankProvider:
         self, account: BankAccount, date_from: date, date_to: date
     ) -> list[BankTransaction]:
         self.requests.append((account.external_uid, date_from, date_to))
+        if self.call_log is not None:
+            status = 401 if account.iban in self.failing_accounts else 200
+            self.call_log(f"GET /accounts/{account.external_uid}/transactions", status)
         if account.iban in self.failing_accounts:
             raise ProviderError("Consent expired.")
         if account.external_uid not in self.transactions:
@@ -71,6 +77,9 @@ class FakeBankProvider:
         ]
 
     def fetch_balance(self, account: BankAccount) -> BankBalance:
+        self.balance_requests.append(account.external_uid)
+        if self.call_log is not None:
+            self.call_log(f"GET /accounts/{account.external_uid}/balances", 200)
         if account.iban in self.failing_balances:
             raise ProviderError("Balance unavailable.")
         return self.balances[account.external_uid]

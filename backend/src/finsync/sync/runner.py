@@ -1,13 +1,15 @@
 import json
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
-from finsync.clock import Clock, local_date
+from finsync.clock import LOCAL_TIMEZONE, Clock, local_date
 from finsync.db.models import Account, Balance, SyncRun, SyncStatus, Transaction
 from finsync.providers.base import BankAccount, BankProvider, BankTransaction, ProviderError
+from finsync.sync.api_calls import ApiCallRecorder
+from finsync.sync.budget import AccessBudget, BudgetExhaustedError
 from finsync.sync.dedup import hash_iban, mask_iban, transaction_hashes
 
 DEFAULT_LOOKBACK_DAYS = 183
@@ -42,6 +44,9 @@ class SyncRunner:
         iban_salt: str,
         lookback_days: int = DEFAULT_LOOKBACK_DAYS,
         overlap_days: int = OVERLAP_DAYS,
+        budget: AccessBudget | None = None,
+        call_recorder: ApiCallRecorder | None = None,
+        balance_once_per_day: bool = False,
     ) -> None:
         self._engine = engine
         self._provider = provider
@@ -49,6 +54,9 @@ class SyncRunner:
         self._iban_salt = iban_salt
         self._lookback_days = lookback_days
         self._overlap_days = overlap_days
+        self._budget = budget
+        self._call_recorder = call_recorder
+        self._balance_once_per_day = balance_once_per_day
 
     def run(self) -> SyncResult:
         started_at = self._clock.now()
@@ -65,16 +73,34 @@ class SyncRunner:
         today = local_date(started_at)
         date_from = self._date_from(account_id, today)
         masked = mask_iban(bank_account.iban)
+        if self._budget is not None:
+            try:
+                self._budget.ensure_available(account_id, masked)
+            except BudgetExhaustedError as error:
+                self._log_run(account_id, started_at, SyncStatus.FAILED, error=str(error))
+                return AccountSyncResult(masked, bank_account.currency, 0, 0, str(error))
+        if self._call_recorder is not None:
+            self._call_recorder.start(account_id)
         fetched = 0
         try:
             transactions = self._provider.fetch_transactions(bank_account, date_from, today)
             fetched = len(transactions)
-            balance = self._provider.fetch_balance(bank_account)
+            balance = (
+                None
+                if self._balance_once_per_day and self._has_balance(account_id, today)
+                else self._provider.fetch_balance(bank_account)
+            )
         except ProviderError as error:
             self._log_run(
-                account_id, started_at, SyncStatus.FAILED, fetched=fetched, error=str(error)
+                account_id,
+                started_at,
+                SyncStatus.FAILED,
+                fetched=fetched,
+                api_calls=self._finish_calls(),
+                error=str(error),
             )
             return AccountSyncResult(masked, bank_account.currency, fetched, 0, str(error))
+        api_calls = self._finish_calls()
         iban_hash = hash_iban(bank_account.iban, self._iban_salt)
         hashes = transaction_hashes(iban_hash, transactions)
         with Session(self._engine) as session:
@@ -89,14 +115,35 @@ class SyncRunner:
                 if dedup_hash not in existing
             ]
             session.add_all(new_rows)
-            self._upsert_balance(
-                session, account_id, balance.amount_minor, balance.currency, balance.as_of
-            )
+            if balance is not None:
+                self._upsert_balance(
+                    session, account_id, balance.amount_minor, balance.currency, balance.as_of
+                )
             session.commit()
         self._log_run(
-            account_id, started_at, SyncStatus.SUCCESS, fetched=fetched, inserted=len(new_rows)
+            account_id,
+            started_at,
+            SyncStatus.SUCCESS,
+            fetched=fetched,
+            inserted=len(new_rows),
+            api_calls=api_calls,
         )
         return AccountSyncResult(masked, bank_account.currency, fetched, len(new_rows))
+
+    def _finish_calls(self) -> int:
+        if self._call_recorder is None:
+            return 0
+        return self._call_recorder.finish()
+
+    def _has_balance(self, account_id: int, today: date) -> bool:
+        with Session(self._engine) as session:
+            existing = session.exec(
+                select(Balance.id).where(
+                    Balance.account_id == account_id,
+                    col(Balance.created_at) >= datetime.combine(today, time(), LOCAL_TIMEZONE),
+                )
+            ).first()
+        return existing is not None
 
     def _upsert_account(self, bank_account: BankAccount) -> int:
         iban_hash = hash_iban(bank_account.iban, self._iban_salt)
@@ -176,6 +223,7 @@ class SyncRunner:
         status: SyncStatus,
         fetched: int = 0,
         inserted: int = 0,
+        api_calls: int = 0,
         error: str | None = None,
     ) -> None:
         with Session(self._engine) as session:
@@ -187,6 +235,7 @@ class SyncRunner:
                     status=status,
                     fetched=fetched,
                     inserted=inserted,
+                    api_calls=api_calls,
                     error=error,
                 )
             )

@@ -1,6 +1,13 @@
 import pytest
 
-from finsync.secrets import EmptySecretError, SecretName, Secrets
+from finsync.providers.base import BankAccount
+from finsync.secrets import (
+    EmptySecretError,
+    InvalidBankSessionError,
+    SecretName,
+    Secrets,
+    StoredBankSession,
+)
 from tests.fakes import InMemorySecretStore, fixed_token
 
 
@@ -119,3 +126,122 @@ def test_existing_iban_salt_is_returned_and_never_regenerated() -> None:
 
     assert result == "existing-salt"
     assert store.values == {SecretName.IBAN_HASH_SALT: "existing-salt"}
+
+
+MAIN = BankAccount(
+    external_uid="uid-1", iban="PL00123456789012345678901234", name="Konto 360", currency="PLN"
+)
+EURO = BankAccount(
+    external_uid="uid-2", iban="PL00123456789012345678905678", name="Konto EUR", currency="EUR"
+)
+STORED_TWO_ACCOUNTS = (
+    '{"session_id":"sess-1","accounts":['
+    '{"uid":"uid-1","iban":"PL00123456789012345678901234","name":"Konto 360","currency":"PLN"},'
+    '{"uid":"uid-2","iban":"PL00123456789012345678905678","name":"Konto EUR","currency":"EUR"}]}'
+)
+
+
+def test_bank_session_is_stored_as_compact_json_under_its_own_entry() -> None:
+    store = InMemorySecretStore({SecretName.IBAN_HASH_SALT: "salt"})
+    vault = Secrets(store)
+
+    vault.save_bank_session("sess-1", [MAIN, EURO])
+
+    assert store.values == {
+        SecretName.IBAN_HASH_SALT: "salt",
+        SecretName.EB_SESSION: STORED_TWO_ACCOUNTS,
+    }
+
+
+def test_bank_session_keeps_polish_characters_unescaped() -> None:
+    store = InMemorySecretStore()
+    vault = Secrets(store)
+    savings = BankAccount(
+        external_uid="uid-3", iban="PL001", name="Konto Oszczędnościowe", currency="PLN"
+    )
+
+    vault.save_bank_session("sess-1", [savings])
+
+    assert store.values == {
+        SecretName.EB_SESSION: (
+            '{"session_id":"sess-1","accounts":[{"uid":"uid-3","iban":"PL001",'
+            '"name":"Konto Oszczędnościowe","currency":"PLN"}]}'
+        )
+    }
+
+
+def test_stored_bank_session_is_loaded_with_accounts_in_order() -> None:
+    vault = Secrets(InMemorySecretStore({SecretName.EB_SESSION: STORED_TWO_ACCOUNTS}))
+
+    result = vault.load_bank_session()
+
+    assert result == StoredBankSession(session_id="sess-1", accounts=(MAIN, EURO))
+
+
+def test_bank_session_without_accounts_round_trips() -> None:
+    vault = Secrets(InMemorySecretStore())
+    vault.save_bank_session("sess-1", [])
+
+    result = vault.load_bank_session()
+
+    assert result == StoredBankSession(session_id="sess-1", accounts=())
+
+
+def test_saving_bank_session_replaces_previous_one() -> None:
+    store = InMemorySecretStore({SecretName.EB_SESSION: STORED_TWO_ACCOUNTS})
+    vault = Secrets(store)
+
+    vault.save_bank_session("sess-2", [EURO])
+
+    assert store.values == {
+        SecretName.EB_SESSION: (
+            '{"session_id":"sess-2","accounts":['
+            '{"uid":"uid-2","iban":"PL00123456789012345678905678","name":"Konto EUR",'
+            '"currency":"EUR"}]}'
+        )
+    }
+
+
+def test_missing_bank_session_loads_as_none() -> None:
+    vault = Secrets(InMemorySecretStore())
+
+    result = vault.load_bank_session()
+
+    assert result is None
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        "not json",
+        "[]",
+        '{"accounts":[]}',
+        '{"session_id":1,"accounts":[]}',
+        '{"session_id":"s"}',
+        '{"session_id":"s","accounts":{}}',
+        '{"session_id":"s","accounts":[{"uid":"u","iban":"PL00","name":"n"}]}',
+        '{"session_id":"s","accounts":[{"uid":"u","iban":5,"name":"n","currency":"PLN"}]}',
+        '{"session_id":"s","accounts":["u"]}',
+    ],
+    ids=[
+        "not-json",
+        "list",
+        "no-session-id",
+        "numeric-session-id",
+        "no-accounts",
+        "accounts-not-list",
+        "account-without-currency",
+        "numeric-iban",
+        "account-not-object",
+    ],
+)
+def test_malformed_bank_session_is_rejected_without_changing_store(stored: str) -> None:
+    store = InMemorySecretStore({SecretName.EB_SESSION: stored})
+    vault = Secrets(store)
+
+    with pytest.raises(
+        InvalidBankSessionError,
+        match=r"^Stored bank session is invalid\. Run 'finsync connect' again\.$",
+    ):
+        vault.load_bank_session()
+    assert store.values == {SecretName.EB_SESSION: stored}

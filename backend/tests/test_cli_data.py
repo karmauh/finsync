@@ -130,7 +130,7 @@ def test_sync_with_listing_error_reports_it(
     assert (result.exit_code, result.stderr) == (1, "Error: Bank is unavailable.\n")
 
 
-def test_sync_outside_demo_mode_reports_missing_provider(
+def test_sync_outside_demo_mode_requires_enable_banking_configuration(
     runner: CliRunner, make_app: Callable[..., typer.Typer]
 ) -> None:
     app = make_app(demo_mode=False)
@@ -139,7 +139,7 @@ def test_sync_outside_demo_mode_reports_missing_provider(
 
     assert (result.exit_code, result.stderr) == (
         1,
-        "Error: Enable Banking provider is not available yet.\n",
+        "Error: Enable Banking is not configured. Set EB_APP_ID and EB_PRIVATE_KEY_PATH in .env.\n",
     )
 
 

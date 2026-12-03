@@ -94,7 +94,7 @@ def test_secret_status_lists_every_secret_without_values(runner: CliRunner) -> N
 
     assert (result.exit_code, result.stdout) == (
         0,
-        "anthropic_api_key: set\niban_hash_salt: not set\n",
+        "anthropic_api_key: set\niban_hash_salt: not set\neb_session: not set\n",
     )
 
 

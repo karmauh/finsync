@@ -1,10 +1,14 @@
+import json
 import secrets
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
 import keyring
 from keyring.errors import PasswordDeleteError
+
+from finsync.providers.base import BankAccount
 
 SERVICE_NAME = "finsync"
 IBAN_SALT_BYTES = 32
@@ -13,11 +17,23 @@ IBAN_SALT_BYTES = 32
 class SecretName(StrEnum):
     ANTHROPIC_API_KEY = "anthropic_api_key"
     IBAN_HASH_SALT = "iban_hash_salt"
+    EB_SESSION = "eb_session"
 
 
 class EmptySecretError(ValueError):
     def __init__(self, name: SecretName) -> None:
         super().__init__(f"Secret {name.value} must not be empty.")
+
+
+class InvalidBankSessionError(ValueError):
+    def __init__(self) -> None:
+        super().__init__("Stored bank session is invalid. Run 'finsync connect' again.")
+
+
+@dataclass(frozen=True)
+class StoredBankSession:
+    session_id: str
+    accounts: tuple[BankAccount, ...]
 
 
 class SecretStore(Protocol):
@@ -75,3 +91,50 @@ class Secrets:
             salt = self._token_factory(IBAN_SALT_BYTES)
             self._store.set(SecretName.IBAN_HASH_SALT, salt)
         return salt
+
+    def save_bank_session(self, session_id: str, accounts: Sequence[BankAccount]) -> None:
+        payload = {
+            "session_id": session_id,
+            "accounts": [
+                {
+                    "uid": account.external_uid,
+                    "iban": account.iban,
+                    "name": account.name,
+                    "currency": account.currency,
+                }
+                for account in accounts
+            ],
+        }
+        self.set(
+            SecretName.EB_SESSION,
+            json.dumps(payload, separators=(",", ":"), ensure_ascii=False),
+        )
+
+    def load_bank_session(self) -> StoredBankSession | None:
+        raw = self._store.get(SecretName.EB_SESSION)
+        if raw is None:
+            return None
+        try:
+            data = json.loads(raw)
+        except json.JSONDecodeError as error:
+            raise InvalidBankSessionError from error
+        if not isinstance(data, dict):
+            raise InvalidBankSessionError
+        session_id = data.get("session_id")
+        items = data.get("accounts")
+        if not isinstance(session_id, str) or not isinstance(items, list):
+            raise InvalidBankSessionError
+        return StoredBankSession(
+            session_id=session_id, accounts=tuple(_stored_account(item) for item in items)
+        )
+
+
+def _stored_account(item: object) -> BankAccount:
+    if not isinstance(item, dict):
+        raise InvalidBankSessionError
+    values = [item.get(key) for key in ("uid", "iban", "name", "currency")]
+    texts = [value for value in values if isinstance(value, str)]
+    if len(texts) != len(values):
+        raise InvalidBankSessionError
+    uid, iban, name, currency = texts
+    return BankAccount(external_uid=uid, iban=iban, name=name, currency=currency)

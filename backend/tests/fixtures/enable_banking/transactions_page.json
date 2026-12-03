@@ -1,0 +1,43 @@
+{
+  "transactions": [
+    {
+      "entry_reference": "REF-0001",
+      "transaction_id": "tx-volatile-1",
+      "transaction_amount": {"currency": "PLN", "amount": "5.99"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-11-03",
+      "value_date": "2026-11-02",
+      "remittance_information": ["ZABKA Z1234", "WARSZAWA"],
+      "creditor": {"name": "Zabka Polska"},
+      "debtor": {"name": "Jan Demo"}
+    },
+    {
+      "transaction_amount": {"currency": "PLN", "amount": "8500.00"},
+      "credit_debit_indicator": "CRDT",
+      "status": "BOOK",
+      "booking_date": "2026-11-10",
+      "value_date": null,
+      "remittance_information": ["Wynagrodzenie"],
+      "creditor": {"name": "Jan Demo"},
+      "debtor": {"name": "ACME Sp. z o.o."}
+    },
+    {
+      "entry_reference": "REF-0003",
+      "transaction_amount": {"currency": "PLN", "amount": "120.00"},
+      "credit_debit_indicator": "DBIT",
+      "status": "PDNG",
+      "booking_date": "2026-11-12",
+      "remittance_information": ["ORLEN STACJA"],
+      "creditor": {"name": "ORLEN S.A."}
+    },
+    {
+      "entry_reference": "",
+      "transaction_amount": {"currency": "PLN", "amount": "2.50"},
+      "credit_debit_indicator": "DBIT",
+      "status": "BOOK",
+      "booking_date": "2026-11-13"
+    }
+  ],
+  "continuation_key": null
+}

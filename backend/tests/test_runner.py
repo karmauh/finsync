@@ -7,7 +7,13 @@ from sqlmodel import Session, col, func, select
 
 from finsync.db.models import Account, Balance, SyncRun, Transaction
 from finsync.providers.base import BankAccount, BankBalance, BankTransaction
-from finsync.sync.runner import AccountSyncResult, SyncResult, SyncRunner
+from finsync.sync.runner import (
+    DEFAULT_LOOKBACK_DAYS,
+    OVERLAP_DAYS,
+    AccountSyncResult,
+    SyncResult,
+    SyncRunner,
+)
 from tests.fakes import FakeBankProvider, FixedClock
 
 NOW = datetime(2026, 11, 30, 9, 0, tzinfo=UTC)
@@ -66,9 +72,20 @@ def make_provider(transactions: list[BankTransaction] | None = None) -> FakeBank
 
 
 def make_runner(
-    engine: Engine, provider: FakeBankProvider, clock: FixedClock, **kwargs: int
+    engine: Engine,
+    provider: FakeBankProvider,
+    clock: FixedClock,
+    lookback_days: int = DEFAULT_LOOKBACK_DAYS,
+    overlap_days: int = OVERLAP_DAYS,
 ) -> SyncRunner:
-    return SyncRunner(engine=engine, provider=provider, clock=clock, iban_salt=SALT, **kwargs)
+    return SyncRunner(
+        engine=engine,
+        provider=provider,
+        clock=clock,
+        iban_salt=SALT,
+        lookback_days=lookback_days,
+        overlap_days=overlap_days,
+    )
 
 
 def count(engine: Engine, model: type[Transaction] | type[Account] | type[Balance]) -> int:
