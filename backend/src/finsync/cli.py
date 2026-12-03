@@ -23,7 +23,9 @@ from finsync.providers.enable_banking.connect import (
 )
 from finsync.providers.enable_banking.provider import EnableBankingProvider
 from finsync.providers.enable_banking.redirect import (
+    InvalidRedirectUrlError,
     RedirectTimeoutError,
+    local_server_address,
     receive_redirect_via_browser,
 )
 from finsync.reports.formatting import format_minor
@@ -201,6 +203,10 @@ def build_app(
             return receiver(url, settings.eb_redirect_url)
 
         if not manual:
+            try:
+                local_server_address(settings.eb_redirect_url)
+            except InvalidRedirectUrlError as error:
+                _fail(f"{error}. Use 'finsync connect --manual' for this URL.")
             typer.echo("Opening the bank authorization page in your browser.")
         with open_engine(settings.database_path) as engine:
             init_db(engine)

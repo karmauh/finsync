@@ -18,16 +18,21 @@ class InvalidRedirectUrlError(ValueError):
         super().__init__(f"Redirect URL must include a host and a port: {url}")
 
 
+def local_server_address(redirect_url: str) -> tuple[str, int]:
+    target = urlsplit(redirect_url)
+    if target.hostname is None or target.port is None:
+        raise InvalidRedirectUrlError(redirect_url)
+    return target.hostname, target.port
+
+
 def receive_redirect_via_browser(
     authorization_url: str,
     redirect_url: str,
     open_browser: Callable[[str], object] = webbrowser.open,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> str:
+    address = local_server_address(redirect_url)
     target = urlsplit(redirect_url)
-    if target.hostname is None or target.port is None:
-        raise InvalidRedirectUrlError(redirect_url)
-    address = (target.hostname, target.port)
     received: list[str] = []
 
     class Handler(BaseHTTPRequestHandler):

@@ -128,14 +128,17 @@ def harness(tmp_path: Path, db_path: Path, eb_private_key_pem: bytes) -> Harness
 
 
 def make_app(
-    harness: Harness, app_id: str | None = "app-1", key_path: Path | None = None
+    harness: Harness,
+    app_id: str | None = "app-1",
+    key_path: Path | None = None,
+    redirect_url: str = REDIRECT_URL,
 ) -> typer.Typer:
     settings = Settings(
         database_path=harness.db_path,
         demo_mode=False,
         eb_app_id=app_id,
         eb_private_key_path=key_path or harness.key_path,
-        eb_redirect_url=REDIRECT_URL,
+        eb_redirect_url=redirect_url,
     )
     return build_app(
         harness.store,
@@ -450,3 +453,40 @@ def test_new_http_client_uses_thirty_second_timeout() -> None:
     client = new_http_client()
 
     assert client.timeout == httpx.Timeout(30.0)
+
+
+def test_connect_without_manual_rejects_redirect_url_without_port_before_contacting_bank(
+    runner: CliRunner, harness: Harness
+) -> None:
+    harness.bank.responses = connect_responses()
+    app = make_app(harness, redirect_url="https://localhost/")
+
+    result = runner.invoke(app, ["connect"])
+
+    assert (result.exit_code, result.stderr, harness.bank.requests, harness.receiver.calls) == (
+        1,
+        "Error: Redirect URL must include a host and a port: https://localhost/. "
+        "Use 'finsync connect --manual' for this URL.\n",
+        [],
+        [],
+    )
+
+
+def test_connect_manual_accepts_redirect_url_without_port(
+    runner: CliRunner, harness: Harness
+) -> None:
+    harness.bank.responses = connect_responses()
+    app = make_app(harness, redirect_url="https://localhost/")
+    pasted = "https://localhost/?state=state-1&code=code-1"
+
+    result = runner.invoke(app, ["connect", "--manual"], input=f"{pasted}\n")
+
+    assert (result.exit_code, result.stdout) == (
+        0,
+        "Open this URL in your browser:\n"
+        f"{AUTH_URL}\n"
+        f"Paste the full redirect URL: {pasted}\n"
+        "Connected to Bank Millennium. Consent valid until 2027-05-30.\n"
+        "****1234 PLN: fetched 1, new 1\n"
+        f"Backup: {harness.backup()}\n",
+    )
