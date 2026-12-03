@@ -2,7 +2,7 @@
 
 Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
 
-> **Status:** early development (stage 2 — Enable Banking connection for Bank Millennium).
+> **Status:** early development (stage 3 — scheduled sync with launchd).
 
 ## Highlights
 
@@ -41,6 +41,18 @@ uv run finsync consent-status   # days left until the consent must be renewed
 ```
 
 See [docs/enable-banking-setup.md](docs/enable-banking-setup.md) for the full setup, including the manual `--manual` variant.
+
+## Scheduled sync
+
+A launchd agent runs `finsync sync --scheduled` every day at 09:00 and 22:00. If the Mac is asleep at that time, launchd runs the job after it wakes up. Two scheduled runs leave two of the four daily bank accesses for manual `sync` and `connect`.
+
+```bash
+uv run finsync schedule install     # write ~/Library/LaunchAgents/com.karmauh.finsync.sync.plist and load it
+uv run finsync schedule status      # check that the agent is installed and loaded
+uv run finsync schedule uninstall   # unload the agent and remove the plist
+```
+
+A scheduled run waits up to 60 seconds for the network, logs to `~/Library/Logs/finsync/finsync.log` (five files of 1 MB at most) and shows a macOS notification when the sync fails or the bank consent expires within seven days. Run `schedule install` again after moving the project or recreating the virtual environment, because the plist stores the path to `.venv/bin/finsync`.
 
 ## Configuration
 
