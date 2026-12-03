@@ -8,6 +8,7 @@ from typing import Annotated, NoReturn
 
 import httpx
 import typer
+from mcp.server.mcpserver import MCPServer
 from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
@@ -15,13 +16,14 @@ from finsync import __version__
 from finsync.categorize.llm import LlmClient, LlmError, categorize_with_llm, claude_code_client
 from finsync.categorize.rules import InvalidPatternError, validate_pattern
 from finsync.categorize.seed import default_seed_rules, load_seed_rules
-from finsync.categorize.service import apply_rules
+from finsync.categorize.service import RuleNotFoundError, RuleStatusError, apply_rules, review_rule
 from finsync.clock import Clock, SystemClock, local_date
 from finsync.config import Settings, get_settings
 from finsync.consents import consent_report
 from finsync.db.backup import backup_database
 from finsync.db.models import Category, MatchType, Rule, RuleField, RuleSource, RuleStatus
 from finsync.db.session import init_db, open_engine
+from finsync.mcp.server import build_server, run_stdio
 from finsync.providers.base import BankAccount, BankProvider, ProviderError
 from finsync.providers.demo import DemoProvider
 from finsync.providers.enable_banking.client import API_BASE_URL, EnableBankingClient
@@ -112,6 +114,7 @@ def build_app(
     network_ready: Callable[[], bool] = wait_for_bank_api,
     notifier: Callable[[str, str], bool] = notify,
     llm_factory: Callable[[str], LlmClient | None] = claude_code_client,
+    mcp_runner: Callable[[MCPServer], None] = run_stdio,
 ) -> typer.Typer:
     active_clock = clock or SystemClock()
     vault = Secrets(store)
@@ -493,32 +496,25 @@ def build_app(
             typer.echo(f"Added rule {rule.id}: {field} {match_type} '{cleaned}' -> {chosen.name}.")
         typer.echo(f"Updated by rules: {changed}")
 
-    def change_rule_status(
-        rule_id: int, status: RuleStatus, refusal: Callable[[Rule], str | None], verb: str
-    ) -> None:
+    def change_rule_status(rule_id: int, approve: bool, verb: str) -> None:
         settings = settings_factory()
         _require_database(settings)
         with open_engine(settings.database_path) as engine, Session(engine) as session:
-            rule = session.get(Rule, rule_id)
-            if rule is None:
-                _fail(f"Rule {rule_id} not found.")
-            reason = refusal(rule)
-            if reason is not None:
-                _fail(reason)
-            rule.status = status
-            session.add(rule)
-            changed = apply_rules(session)
+            try:
+                review = review_rule(session, rule_id, approve)
+            except (RuleNotFoundError, RuleStatusError) as error:
+                _fail(str(error))
             session.commit()
         typer.echo(f"{verb} rule {rule_id}.")
-        typer.echo(f"Updated by rules: {changed}")
+        typer.echo(f"Updated by rules: {review.updated}")
 
     @rules_app.command("approve", help="Activate a proposed rule.")
     def rules_approve(rule_id: Annotated[int, typer.Argument(help="Rule ID.")]) -> None:
-        change_rule_status(rule_id, RuleStatus.ACTIVE, _approval_refusal, "Approved")
+        change_rule_status(rule_id, True, "Approved")
 
     @rules_app.command("reject", help="Reject a proposed or active rule.")
     def rules_reject(rule_id: Annotated[int, typer.Argument(help="Rule ID.")]) -> None:
-        change_rule_status(rule_id, RuleStatus.REJECTED, _rejection_refusal, "Rejected")
+        change_rule_status(rule_id, False, "Rejected")
 
     @app.command(help="Categorize transactions with the active rules.")
     def categorize(
@@ -591,6 +587,13 @@ def build_app(
         target = backup_database(settings.database_path, settings.backup_dir, active_clock)
         typer.echo(f"Backup: {target}")
 
+    @app.command("mcp", help="Run the MCP server over stdio for Claude.")
+    def mcp_command() -> None:
+        settings = settings_factory()
+        _require_database(settings)
+        with open_engine(settings.database_path) as engine:
+            mcp_runner(build_server(engine, active_clock))
+
     return app
 
 
@@ -604,18 +607,6 @@ def _enable_banking_credentials(settings: Settings) -> tuple[str, bytes]:
     if not settings.eb_private_key_path.is_file():
         raise CommandError(f"Private key not found at {settings.eb_private_key_path}.")
     return settings.eb_app_id, settings.eb_private_key_path.read_bytes()
-
-
-def _approval_refusal(rule: Rule) -> str | None:
-    if rule.status == RuleStatus.PROPOSED:
-        return None
-    return f"Rule {rule.id} is {rule.status}, not proposed."
-
-
-def _rejection_refusal(rule: Rule) -> str | None:
-    if rule.status == RuleStatus.REJECTED:
-        return f"Rule {rule.id} is already rejected."
-    return None
 
 
 def _account_line(account: AccountSyncResult) -> str:

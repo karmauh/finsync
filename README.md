@@ -2,7 +2,7 @@
 
 Personal expense tracker that syncs transactions from a bank account over PSD2, categorizes them with rules and an optional LLM, and exposes the data to Claude through a local MCP server and a dashboard.
 
-> **Status:** early development (stage 4 — categorization with rules and an optional LLM).
+> **Status:** early development (stage 5 — local MCP server for Claude).
 
 ## Highlights
 
@@ -74,6 +74,46 @@ uv run finsync rules add "pge\s+obr" -c Rachunki --field counterparty --regex --
 - Category sources rank `manual` > `rule_manual` > `rule_learned` > `llm`; a lower source never overwrites a higher one. A new, approved or rejected rule is applied to earlier transactions, except manually categorized ones.
 - Claude runs without tools, MCP servers or a saved session, and receives only the description, counterparty and amount of uncategorized transactions, in batches of 50, after IBANs, account numbers and card numbers are masked. Its answers get the `llm` source and may propose rules (`learned`, `proposed`) on the counterparty or, without one, on the description. Proposed rules do nothing until approved.
 - Transfers between your own accounts are marked as internal when the counterparty account matches one of the synced accounts.
+
+## Using finsync from Claude (MCP)
+
+`finsync mcp` starts a local [MCP](https://modelcontextprotocol.io) server over stdio, so you can ask Claude about your spending, fix categories and review proposed rules in a conversation. The server reads the local database only; it never calls the bank.
+
+Register it in Claude Desktop by adding a server named `finsync` to `~/Library/Application Support/Claude/claude_desktop_config.json` and restarting the app. Use absolute paths: the full path to `uv` (`which uv`) and to the `backend` directory of your clone.
+
+```json
+{
+  "mcpServers": {
+    "finsync": {
+      "command": "/Users/you/.local/bin/uv",
+      "args": ["--directory", "/path/to/finsync/backend", "run", "finsync", "mcp"]
+    }
+  }
+}
+```
+
+In Claude Code, register it once for your user:
+
+```bash
+claude mcp add --scope user finsync -- uv --directory /path/to/finsync/backend run finsync mcp
+```
+
+| Tool | What it does |
+| --- | --- |
+| `get_summary(month)` | Income, expenses and net result of a month without transfers between own accounts, with top categories |
+| `get_spending_by_category(date_from, date_to)` | Spending per category in a date range |
+| `compare_months(month_a, month_b)` | Spending per category in two months and the change |
+| `get_transactions(date_from, date_to, category?, query?, limit)` | Transactions, newest first, filtered by category id and text |
+| `get_uncategorized(limit)` | Transactions without a category |
+| `set_category(transaction_id, category, create_rule)` | Manual category, optionally with a rule for similar transactions |
+| `list_categories()` | Category ids and names |
+| `list_proposed_rules()` / `review_rule(rule_id, approve)` | Review rules proposed by the LLM |
+| `get_budget_status(month)` | PLN spending against `monthly_budget_minor` of each category |
+| `get_sync_status()` | Last sync, consent validity and bank accesses used today |
+
+- Months use `YYYY-MM`, dates `YYYY-MM-DD` (Europe/Warsaw); categories are referenced by id; `limit` is 50 by default and at most 500.
+- Amounts are strings with two decimal places and a currency code, for example `"455.50 PLN"`; totals are kept apart per currency.
+- Descriptions, counterparties, rule patterns and sync errors pass through the anonymization layer before they leave the server; raw API responses are never returned.
 
 ## Configuration
 
