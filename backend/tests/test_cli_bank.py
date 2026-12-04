@@ -1,3 +1,4 @@
+import logging
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -490,3 +491,76 @@ def test_connect_manual_accepts_redirect_url_without_port(
         "****1234 PLN: fetched 1, new 1\n"
         f"Backup: {harness.backup()}\n",
     )
+
+
+def test_sync_logs_what_the_bank_returned(
+    runner: CliRunner, harness: Harness, caplog: pytest.LogCaptureFixture
+) -> None:
+    harness.store.values[SecretName.EB_SESSION] = STORED_SESSION
+    harness.bank.responses = [ok(TRANSACTIONS), ok(BALANCES)]
+    app = make_app(harness)
+    logger = logging.getLogger("finsync")
+    propagate = logger.propagate
+    logger.propagate = False
+    logger.addHandler(caplog.handler)
+    caplog.set_level(logging.INFO, logger="finsync")
+    try:
+        runner.invoke(app, ["sync"])
+    finally:
+        logger.removeHandler(caplog.handler)
+        logger.propagate = propagate
+
+    assert [r.getMessage() for r in caplog.records if r.name.startswith("finsync")] == [
+        "Bank transactions by status: BOOK 1.",
+        "Bank balance types: CLBD; using CLBD.",
+    ]
+
+
+def test_sync_with_details_shows_what_the_bank_returned(
+    runner: CliRunner, harness: Harness
+) -> None:
+    harness.store.values[SecretName.EB_SESSION] = STORED_SESSION
+    harness.bank.responses = [ok(TRANSACTIONS), ok(BALANCES)]
+    app = make_app(harness)
+
+    result = runner.invoke(app, ["sync", "--details"])
+
+    assert (result.exit_code, result.stdout) == (
+        0,
+        "Bank transactions by status: BOOK 1.\n"
+        "Bank balance types: CLBD; using CLBD.\n"
+        f"****1234 PLN: fetched 1, new 1\nBackup: {harness.backup()}\n",
+    )
+
+
+def test_scheduled_sync_logs_what_the_bank_returned_without_printing_it(
+    runner: CliRunner, harness: Harness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    harness.store.values[SecretName.EB_SESSION] = STORED_SESSION
+    harness.bank.responses = [ok(TRANSACTIONS), ok(BALANCES)]
+    settings = Settings(
+        database_path=harness.db_path,
+        demo_mode=False,
+        eb_app_id="app-1",
+        eb_private_key_path=harness.key_path,
+        eb_redirect_url=REDIRECT_URL,
+    )
+    app = build_app(
+        harness.store,
+        settings_factory=lambda: settings,
+        clock=FixedClock(NOW),
+        http_factory=lambda: httpx.Client(transport=httpx.MockTransport(harness.bank)),
+        network_ready=lambda: True,
+        notifier=lambda title, message: True,
+    )
+
+    result = runner.invoke(app, ["sync", "--scheduled"])
+
+    log = (tmp_path / "Library" / "Logs" / "finsync" / "finsync.log").read_text(encoding="utf-8")
+    assert (
+        result.exit_code,
+        "Bank" in result.stdout,
+        "Bank transactions by status: BOOK 1." in log,
+        "Bank balance types: CLBD; using CLBD." in log,
+    ) == (0, False, True, True)

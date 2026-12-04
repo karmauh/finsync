@@ -99,6 +99,7 @@
   let trendKey = "";
 
   function renderBalance(data, error) {
+    if (error && (error.code === "not_in_manifest" || /not_in_manifest|does not offer a tool/.test(String(error.message || error)))) return state($("balance"), "empty", "Saldo pojawi się po ponownym uruchomieniu aplikacji Claude, bo serwer finsync wczytuje nowe narzędzia przy starcie.");
     if (error) return state($("balance"), "error", `Nie udało się wczytać salda: ${errText(error)}`, { retry: again("overview") });
     if (!data.totals.length) return state($("balance"), "empty", "Brak salda. Pojawi się po pierwszej synchronizacji.");
     tiles($("balance"), [...data.totals].sort((a, b) => (b.currency === "PLN") - (a.currency === "PLN")).map((t) => {

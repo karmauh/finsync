@@ -1,3 +1,4 @@
+from collections import Counter
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -14,7 +15,7 @@ from finsync.providers.base import (
 )
 from finsync.providers.enable_banking.auth import make_jwt
 from finsync.providers.enable_banking.mapper import (
-    BOOKED_STATUS,
+    BALANCE_TYPE_PREFERENCE,
     map_account,
     map_balance,
     map_transactions,
@@ -86,6 +87,13 @@ def _ignore_call(endpoint: str, status_code: int | None) -> None:
     return None
 
 
+Report = Callable[[str], None]
+
+
+def _ignore_report(message: str) -> None:
+    return None
+
+
 class EnableBankingClient:
     def __init__(
         self,
@@ -95,6 +103,7 @@ class EnableBankingClient:
         clock: Clock,
         call_log: CallLog = _ignore_call,
         base_url: str = API_BASE_URL,
+        report: Report = _ignore_report,
     ) -> None:
         self._http = http
         self._app_id = app_id
@@ -102,6 +111,7 @@ class EnableBankingClient:
         self._clock = clock
         self._call_log = call_log
         self._base_url = base_url
+        self._report = report
 
     def _request(
         self,
@@ -182,7 +192,6 @@ class EnableBankingClient:
         filters = {
             "date_from": date_from.isoformat(),
             "date_to": date_to.isoformat(),
-            "transaction_status": BOOKED_STATUS,
         }
         items: list[Mapping[str, object]] = []
         continuation_key: str | None = None
@@ -199,11 +208,26 @@ class EnableBankingClient:
             items.extend(_mappings(page.get("transactions")))
             continuation_key = _text(page.get("continuation_key"))
             if continuation_key is None:
+                self._report(_status_report(items))
                 return map_transactions(items)
 
     def fetch_balance(self, account_uid: str, today: date) -> BankBalance:
         data = self._request("GET", f"/accounts/{account_uid}/balances")
-        return map_balance(_mappings(data.get("balances")), today)
+        balances = _mappings(data.get("balances"))
+        self._report(_balance_report(balances))
+        return map_balance(balances, today)
+
+
+def _status_report(items: list[Mapping[str, object]]) -> str:
+    counts = Counter(_text(item.get("status")) or "none" for item in items)
+    found = ", ".join(f"{status} {counts[status]}" for status in sorted(counts))
+    return f"Bank transactions by status: {found or 'none'}."
+
+
+def _balance_report(balances: list[Mapping[str, object]]) -> str:
+    types = sorted({_text(entry.get("balance_type")) or "none" for entry in balances})
+    used = next((name for name in BALANCE_TYPE_PREFERENCE if name in types), "none")
+    return f"Bank balance types: {', '.join(types) or 'none'}; using {used}."
 
 
 def _mapping(value: object) -> Mapping[str, object]:

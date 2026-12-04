@@ -53,7 +53,7 @@ from finsync.schedule.launchd import (
     project_dir,
     scheduled_command,
 )
-from finsync.schedule.logs import configure_logging
+from finsync.schedule.logs import LOGGER_NAME, configure_logging
 from finsync.schedule.network import NETWORK_WAIT_SECONDS, tcp_probe, wait_for_network
 from finsync.schedule.notify import Alert, alerts, notify
 from finsync.schedule.plist import LABEL, describe_times, render_plist
@@ -232,8 +232,19 @@ def build_app(
         return changed
 
     def run_bank_sync(
-        engine: Engine, app_id: str, private_key: bytes, accounts: Sequence[BankAccount]
+        engine: Engine,
+        app_id: str,
+        private_key: bytes,
+        accounts: Sequence[BankAccount],
+        details: bool,
     ) -> SyncResult:
+        logger = logging.getLogger(LOGGER_NAME)
+
+        def report(message: str) -> None:
+            logger.info(message)
+            if details:
+                typer.echo(message)
+
         recorder = ApiCallRecorder(engine, active_clock)
         client = EnableBankingClient(
             http=http_factory(),
@@ -241,6 +252,7 @@ def build_app(
             private_key_pem=private_key,
             clock=active_clock,
             call_log=recorder,
+            report=report,
         )
         provider = EnableBankingProvider(client, accounts, local_date(active_clock.now()))
         runner = SyncRunner(
@@ -275,18 +287,25 @@ def build_app(
                 help="Run as the background job: wait for network, log and notify.",
             ),
         ] = False,
+        details: Annotated[
+            bool,
+            typer.Option(
+                "--details",
+                help="Also show transaction statuses and balance types the bank returned.",
+            ),
+        ] = False,
     ) -> None:
         settings = settings_factory()
         if scheduled:
             run_scheduled_sync(settings)
             return
         try:
-            result = collect(settings)
+            result = collect(settings, details)
         except CommandError as error:
             _fail(str(error))
         report_sync(result, settings)
 
-    def collect(settings: Settings) -> SyncResult:
+    def collect(settings: Settings, details: bool) -> SyncResult:
         if provider_factory is None and not settings.demo_mode:
             app_id, private_key = _enable_banking_credentials(settings)
             try:
@@ -297,7 +316,7 @@ def build_app(
                 raise CommandError("No bank session found. Run 'finsync connect' first.")
             with open_engine(settings.database_path) as engine:
                 prepare_database(engine)
-                return run_bank_sync(engine, app_id, private_key, session.accounts)
+                return run_bank_sync(engine, app_id, private_key, session.accounts, details)
         provider = (provider_factory or _default_provider)(settings, active_clock)
         with open_engine(settings.database_path) as engine:
             prepare_database(engine)
@@ -322,7 +341,7 @@ def build_app(
             deliver(logger, [Alert("finsync: sync skipped", unavailable)])
             _fail(f"{unavailable} Sync skipped.")
         try:
-            result = collect(settings)
+            result = collect(settings, details=False)
         except CommandError as error:
             result = SyncResult(accounts=(), error=str(error))
         for account in result.accounts:
@@ -383,6 +402,7 @@ def build_app(
                 private_key_pem=private_key,
                 clock=active_clock,
                 call_log=ApiCallRecorder(engine, active_clock),
+                report=logging.getLogger(LOGGER_NAME).info,
             )
             try:
                 connected = connect_bank(
@@ -400,7 +420,7 @@ def build_app(
                 f"Connected to {DEFAULT_ASPSP_NAME}. "
                 f"Consent valid until {local_date(connected.valid_until)}."
             )
-            result = run_bank_sync(engine, app_id, private_key, connected.accounts)
+            result = run_bank_sync(engine, app_id, private_key, connected.accounts, details=False)
         report_sync(result, settings)
 
     @app.command("consent-status", help="Show how long the bank consent stays valid.")

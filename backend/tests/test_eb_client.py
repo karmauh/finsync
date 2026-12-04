@@ -24,6 +24,7 @@ from finsync.providers.enable_banking.client import (
     RateLimitedError,
     SessionStatus,
 )
+from finsync.providers.enable_banking.mapper import MappingError
 from tests.fakes import FixedClock
 
 APP_ID = "a1b2c3d4-0000-4000-8000-000000000001"
@@ -301,7 +302,7 @@ def test_each_page_request_repeats_filters_and_adds_continuation_key(
 
     harness.client.fetch_transactions(UID, date(2026, 11, 1), date(2026, 11, 30))
 
-    filters = {"date_from": "2026-11-01", "date_to": "2026-11-30", "transaction_status": "BOOK"}
+    filters = {"date_from": "2026-11-01", "date_to": "2026-11-30"}
     assert [(r.url.path, query(r)) for r in harness.server.requests] == [
         (f"/accounts/{UID}/transactions", filters),
         (f"/accounts/{UID}/transactions", {**filters, "continuation_key": "page-2"}),
@@ -546,3 +547,97 @@ def test_session_and_authorization_calls_are_logged_with_upper_case_methods(
     operation(harness.client)
 
     assert harness.calls == [expected]
+
+
+PENDING = {
+    "transaction_amount": {"currency": "PLN", "amount": "103.81"},
+    "credit_debit_indicator": "DBIT",
+    "status": "PDNG",
+    "transaction_date": "2026-11-30",
+    "remittance_information": ["ORLEN"],
+}
+
+
+def reporting_client(
+    private_key_pem: bytes, *responses: httpx.Response
+) -> tuple[EnableBankingClient, list[str]]:
+    server = FakeEnableBanking(list(responses))
+    reports: list[str] = []
+    client = EnableBankingClient(
+        http=httpx.Client(transport=httpx.MockTransport(server)),
+        app_id=APP_ID,
+        private_key_pem=private_key_pem,
+        clock=FixedClock(NOW),
+        report=reports.append,
+    )
+    return client, reports
+
+
+def test_transactions_are_reported_by_status_and_only_booked_are_returned(
+    private_key_pem: bytes,
+) -> None:
+    client, reports = reporting_client(
+        private_key_pem,
+        ok({"transactions": [PENDING, ZABKA], "continuation_key": "page-2"}),
+        ok({"transactions": [SALARY, {**PENDING, "status": None}], "continuation_key": None}),
+    )
+
+    result = client.fetch_transactions(UID, date(2026, 11, 1), date(2026, 11, 30))
+
+    assert ([t.description for t in result], reports) == (
+        ["ZABKA Z1234", "Wynagrodzenie"],
+        ["Bank transactions by status: BOOK 2, PDNG 1, none 1."],
+    )
+
+
+def test_balance_types_are_reported_with_the_one_used(private_key_pem: bytes) -> None:
+    client, reports = reporting_client(
+        private_key_pem,
+        ok(
+            {
+                "balances": [
+                    {
+                        "balance_amount": {"currency": "PLN", "amount": "11.79"},
+                        "balance_type": "ITAV",
+                    },
+                    {
+                        "balance_amount": {"currency": "PLN", "amount": "115.60"},
+                        "balance_type": "CLBD",
+                    },
+                ]
+            }
+        ),
+    )
+
+    client.fetch_balance(UID, date(2026, 12, 1))
+
+    assert reports == ["Bank balance types: CLBD, ITAV; using CLBD."]
+
+
+def test_empty_transaction_list_is_reported(private_key_pem: bytes) -> None:
+    client, reports = reporting_client(private_key_pem, ok({"transactions": []}))
+
+    client.fetch_transactions(UID, date(2026, 11, 1), date(2026, 11, 30))
+
+    assert reports == ["Bank transactions by status: none."]
+
+
+@pytest.mark.parametrize(
+    ("balances", "expected"),
+    [
+        ([], "Bank balance types: none; using none."),
+        (
+            [{"balance_type": "OTHR"}, {"balance_type": None}],
+            "Bank balance types: OTHR, none; using none.",
+        ),
+    ],
+)
+def test_balance_types_are_reported_even_without_a_supported_type(
+    private_key_pem: bytes, balances: list[dict[str, object]], expected: str
+) -> None:
+    client, reports = reporting_client(private_key_pem, ok({"balances": balances}))
+
+    with pytest.raises(MappingError):
+        client.fetch_balance(UID, date(2026, 12, 1))
+
+    assert reports == [expected]
