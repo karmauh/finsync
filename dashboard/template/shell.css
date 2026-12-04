@@ -65,11 +65,12 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .neg{color:var(--neg)}.pos{color:var(--pos)}.muted{color:var(--muted)}
 pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .note{font-size:13px;color:var(--muted)}
-.chat{position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(560px,100vw);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 20px 20px;background:var(--bg);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgb(0 0 0/.25);animation:chat-in .18s ease-out}
+.chat{position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(var(--chat-w),100vw);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px 20px 20px;background:var(--bg);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgb(0 0 0/.25);animation:chat-in .18s ease-out}
 @keyframes chat-in{from{transform:translateX(24px);opacity:0}}
 .chat-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
-.chat-head h3{margin:0}
-.chat-actions{display:flex;gap:6px}
+.chat-head h3{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-actions{display:flex;gap:6px;flex:none}
+.chat-actions button{white-space:nowrap}
 .chat .icon{min-width:36px;padding-inline:8px;font-size:20px;line-height:1}
 .chat-fab{position:fixed;right:24px;bottom:24px;z-index:29;padding:12px 18px;border-radius:999px;box-shadow:0 6px 20px rgb(0 0 0/.3)}
 .chat-fab[hidden]{display:none}
@@ -79,7 +80,10 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .chat-open{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid transparent}
 .chat-item.current .chat-open{border-color:var(--accent)}
 .chat-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(min-width:1100px){body.chat-open .frame,body.chat-open .top,body.chat-open .tabs{margin-right:584px}}
+body{--chat-w:clamp(380px,40vw,560px)}
+.tabs{scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+@media(min-width:1000px){body.chat-open .frame,body.chat-open .top,body.chat-open .tabs{margin-right:calc(var(--chat-w) + 16px)}}
 .chat[hidden]{display:none}
 .log{overflow-y:auto;display:grid;gap:12px;align-content:start;min-height:120px;overscroll-behavior:contain}
 .msg{padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
