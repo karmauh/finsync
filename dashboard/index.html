@@ -55,8 +55,8 @@
       <div class="sec"><h2>Dzienne dostępy do banku</h2><div id="accesses"></div><p class="note">Bank pozwala na cztery automatyczne pobrania na konto dziennie.</p></div>
     </section>
   </main>
-  <aside id="chat" class="chat"></aside>
 </div>
+<aside id="chat" class="chat" hidden></aside>
 <script src="template/shell.js"></script>
 <script>
 {
@@ -567,7 +567,8 @@
       intro: live ? "Odpowiedzi powstają z narzędzi finsync. Opisy są już zanonimizowane." : "Odpowiedzi powstają z danych demo na tej stronie.",
       instructions: `You answer questions about the user's personal spending. Today is ${today}. Use the tools; amounts are strings like "455.50 PLN" and expenses are positive "spent" values. Answer briefly in Polish, with exact figures.`,
       tools: chatTools,
-      labels: { title: "Zapytaj Claude", placeholder: "Zapytaj o swoje wydatki", question: "Pytanie", ask: "Zapytaj", thinking: "Myślę…", limited: "Za dużo pytań naraz. Spróbuj za minutę.", failed: "Brak odpowiedzi:", unavailable: "Czat jest niedostępny w tym widoku." },
+      remember: live,
+      labels: { title: "Zapytaj Claude", open: "Zapytaj Claude", close: "Zamknij", placeholder: "Zapytaj o swoje wydatki (Enter wysyła, Shift+Enter nowa linia)", question: "Pytanie", ask: "Zapytaj", thinking: "Myślę…", limited: "Za dużo pytań naraz. Spróbuj za minutę.", failed: "Nie udało się:", unavailable: "Czat jest niedostępny w tym widoku.", newChat: "Nowa rozmowa", history: "Historia", back: "Wróć do rozmowy", empty: "Nie masz jeszcze zapisanych rozmów.", noHistory: "W tym widoku rozmowy nie są zapisywane.", remove: "Usuń", untitled: "Rozmowa", saveFailed: "Nie udało się zapisać rozmowy:", loading: "Wczytuję…" },
     });
   }
 

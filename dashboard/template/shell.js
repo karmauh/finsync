@@ -218,52 +218,218 @@
     };
   }
 
-  function chat(panel, { instructions, tools, intro, labels = {} }) {
-    const t = { title: "Ask Claude", placeholder: "Ask about your spending", question: "Question", ask: "Ask", thinking: "Thinking…", limited: "Too many questions right now. Try again in a minute.", failed: "No answer:", unavailable: "Chat is not available in this view.", ...labels };
-    const log = el("div", { class: "log", "aria-live": "polite" }, [el("p", { class: "note", text: intro })]);
-    const input = el("input", { type: "text", id: "chat-input", placeholder: t.placeholder, "aria-label": t.question, autocomplete: "off" });
-    const send = el("button", { class: "primary", type: "submit", text: t.ask });
-    const history = [];
-    const scroll = () => { log.scrollTop = log.scrollHeight; };
-    const hide = () => { panel.hidden = true; panel.parentElement.classList.add("nochat"); };
-    let busy = false;
-    const form = el("form", {
-      onsubmit: async (e) => {
-        e.preventDefault();
-        const question = input.value.trim();
-        if (!question || busy) return;
-        busy = true;
-        send.disabled = true;
-        try {
-          const sample = await use("sample");
-          if (!sample) {
-            log.append(el("p", { class: "note", text: t.unavailable }));
-            return;
-          }
-          input.value = "";
-          log.append(el("div", { class: "msg me", text: question }));
-          const answer = el("div", { class: "msg", text: t.thinking });
-          log.append(answer);
-          scroll();
-          history.push({ role: "user", content: history.length ? question : `${instructions}\n\n${question}` });
-          try {
-            const result = await sample(history, { cache: false, tools, onText: ({ text }) => { answer.textContent = text; scroll(); } });
-            answer.textContent = result.text;
-            history.push({ role: "assistant", content: result.text });
-          } catch (error) {
-            history.pop();
-            input.value = question;
-            if (error?.code === "not_granted") return hide();
-            answer.textContent = error?.code === "rate_limited" ? t.limited : `${t.failed} ${error?.message || error}`;
-          }
-        } finally {
-          busy = false;
-          send.disabled = false;
-          scroll();
-        }
+  const MAX_SAVED_MESSAGES = 60;
+  const MAX_CHATS = 30;
+
+  async function chatStore() {
+    const [db, user] = await Promise.all([use("db"), use("user")]);
+    if (!db || !user) return null;
+    const id = await user.id();
+    if (!id) return null;
+    const chats = db.collection(`data/users/${id}`);
+    return {
+      async list() {
+        const snap = await withTimeout(chats.orderBy("updated", "desc").limit(MAX_CHATS).get(), USE_TIMEOUT_MS);
+        return snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((c) => Array.isArray(c.messages));
       },
-    }, [input, send]);
-    panel.replaceChildren(el("h3", { text: t.title }), log, form);
+      save: (chatId, data) => chats.doc(chatId).set(data),
+      remove: (chatId) => chats.doc(chatId).delete(),
+    };
+  }
+
+  function inline(text) {
+    const out = [];
+    const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.startsWith("**") && part.endsWith("**") && part.length > 4) out.push(el("strong", { text: part.slice(2, -2) }));
+      else if (part.startsWith("`") && part.endsWith("`") && part.length > 2) out.push(el("code", { text: part.slice(1, -1) }));
+      else out.push(document.createTextNode(part));
+    }
+    return out;
+  }
+
+  function richText(target, text) {
+    const nodes = [];
+    let list = null;
+    for (const raw of String(text).split("\n")) {
+      const line = raw.trimEnd();
+      const item = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+      const heading = line.match(/^#{1,4}\s+(.*)$/);
+      if (item) {
+        const ordered = /^\s*\d/.test(line);
+        if (!list || list.ordered !== ordered) {
+          list = { ordered, node: el(ordered ? "ol" : "ul") };
+          nodes.push(list.node);
+        }
+        list.node.append(el("li", {}, inline(item[1])));
+        continue;
+      }
+      list = null;
+      if (!line.trim()) continue;
+      nodes.push(heading ? el("p", { class: "h" }, inline(heading[1])) : el("p", {}, inline(line)));
+    }
+    target.replaceChildren(...nodes);
+  }
+
+  function chat(panel, { instructions, tools, intro, labels = {}, remember = false }) {
+    const t = {
+      title: "Ask Claude", open: "Ask Claude", close: "Close", placeholder: "Ask about your spending", question: "Question", ask: "Ask",
+      thinking: "Thinking…", limited: "Too many questions right now. Try again in a minute.", failed: "No answer:",
+      unavailable: "Chat is not available in this view.", newChat: "New chat", history: "History", back: "Back to chat",
+      empty: "No saved chats yet.", noHistory: "Chats are not saved in this view.", remove: "Delete", untitled: "Chat",
+      saveFailed: "This chat could not be saved:", loading: "Loading…", ...labels,
+    };
+    if (panel._teardown) panel._teardown();
+    const fab = el("button", { type: "button", class: "chat-fab primary", text: t.open, "aria-expanded": "false", "aria-controls": panel.id });
+    const log = el("div", { class: "log", "aria-live": "polite" });
+    const list = el("div", { class: "chat-list", hidden: true });
+    const input = el("textarea", { id: "chat-input", rows: 2, placeholder: t.placeholder, "aria-label": t.question });
+    const send = el("button", { class: "primary", type: "submit", text: t.ask });
+    const historyButton = el("button", { type: "button", text: t.history });
+    const newButton = el("button", { type: "button", text: t.newChat });
+    const closeButton = el("button", { type: "button", class: "icon", text: "×", "aria-label": t.close, title: t.close });
+    let messages = [];
+    let chatId = null;
+    let busy = false;
+    let store = null;
+    const storeReady = remember ? chatStore().catch(() => null).then((s) => (store = s)) : Promise.resolve(null);
+    const scroll = () => { log.scrollTop = log.scrollHeight; };
+    const note = (text) => el("p", { class: "note", text });
+    const bubble = (role, content) => {
+      const node = el("div", { class: role === "user" ? "msg me" : "msg" });
+      if (role === "user") node.textContent = content;
+      else richText(node, content);
+      return node;
+    };
+    const showLog = () => {
+      log.replaceChildren(note(intro), ...messages.map((m) => bubble(m.role, m.content)));
+      list.hidden = true;
+      log.hidden = false;
+      form.hidden = false;
+      historyButton.textContent = t.history;
+      scroll();
+    };
+    const startNew = () => {
+      if (busy) return;
+      messages = [];
+      chatId = null;
+      showLog();
+      input.focus();
+    };
+    const save = async () => {
+      await storeReady;
+      if (!store || !messages.length) return;
+      chatId = chatId || `chat-${Date.now()}`;
+      const first = messages.find((m) => m.role === "user");
+      try {
+        await store.save(chatId, { title: (first ? first.content : t.untitled).slice(0, 80), updated: Date.now(), messages: messages.slice(-MAX_SAVED_MESSAGES) });
+      } catch (error) {
+        log.append(note(`${t.saveFailed} ${error?.message || error}`));
+      }
+    };
+    const showHistory = async () => {
+      if (!list.hidden) return showLog();
+      log.hidden = true;
+      form.hidden = true;
+      list.hidden = false;
+      historyButton.textContent = t.back;
+      list.replaceChildren(note(t.loading));
+      await storeReady;
+      if (!store) return list.replaceChildren(note(t.noHistory));
+      let chats;
+      try {
+        chats = await store.list();
+      } catch (error) {
+        return list.replaceChildren(note(`${t.failed} ${error?.message || error}`));
+      }
+      if (!chats.length) return list.replaceChildren(note(t.empty));
+      list.replaceChildren(...chats.map((c) => {
+        const when = new Date(c.updated).toLocaleString(document.documentElement.lang || undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+        const row = el("div", { class: c.id === chatId ? "chat-item current" : "chat-item" });
+        const openButton = el("button", { type: "button", class: "chat-open", onclick: () => { if (busy) return; chatId = c.id; messages = c.messages.slice(); showLog(); } }, [
+          el("span", { class: "chat-title", text: c.title || t.untitled }),
+          el("span", { class: "note", text: when }),
+        ]);
+        const removeButton = el("button", { type: "button", class: "icon", text: "×", "aria-label": `${t.remove}: ${c.title || t.untitled}`, title: t.remove, onclick: async () => {
+          removeButton.disabled = true;
+          try {
+            await store.remove(c.id);
+            row.remove();
+            if (c.id === chatId) { chatId = null; messages = []; }
+            if (!list.querySelector(".chat-item")) list.replaceChildren(note(t.empty));
+          } catch (error) {
+            removeButton.disabled = false;
+            row.append(note(`${t.failed} ${error?.message || error}`));
+          }
+        } });
+        row.append(openButton, removeButton);
+        return row;
+      }));
+    };
+    const ask = async () => {
+      const question = input.value.trim();
+      if (!question || busy) return;
+      busy = true;
+      send.disabled = true;
+      try {
+        const sample = await use("sample");
+        if (!sample) {
+          log.append(note(t.unavailable));
+          return;
+        }
+        input.value = "";
+        messages.push({ role: "user", content: question });
+        log.append(bubble("user", question));
+        const answer = el("div", { class: "msg", text: t.thinking });
+        log.append(answer);
+        scroll();
+        const request = messages.map((m, i) => (i === 0 ? { role: m.role, content: `${instructions}\n\n${m.content}` } : m));
+        try {
+          const result = await sample(request, { cache: false, tools, onText: ({ text }) => { richText(answer, text); scroll(); } });
+          richText(answer, result.text);
+          messages.push({ role: "assistant", content: result.text });
+          save();
+        } catch (error) {
+          messages.pop();
+          answer.remove();
+          log.lastElementChild?.remove();
+          input.value = question;
+          log.append(note(error?.code === "rate_limited" ? t.limited : `${t.failed} ${error?.message || error}`));
+        }
+      } finally {
+        busy = false;
+        send.disabled = false;
+        scroll();
+      }
+    };
+    const form = el("form", { onsubmit: (e) => { e.preventDefault(); ask(); } }, [input, send]);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
+    });
+    const setOpen = (open) => {
+      panel.hidden = !open;
+      fab.hidden = open;
+      fab.setAttribute("aria-expanded", String(open));
+      document.body.classList.toggle("chat-open", open);
+      if (open) { scroll(); input.focus(); } else fab.focus();
+    };
+    const onKey = (e) => { if (e.key === "Escape" && !panel.hidden) setOpen(false); };
+    fab.addEventListener("click", () => setOpen(true));
+    closeButton.addEventListener("click", () => setOpen(false));
+    historyButton.addEventListener("click", showHistory);
+    newButton.addEventListener("click", startNew);
+    document.addEventListener("keydown", onKey);
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", t.title);
+    panel.hidden = true;
+    panel.replaceChildren(
+      el("div", { class: "chat-head" }, [el("h3", { text: t.title }), el("div", { class: "chat-actions" }, [historyButton, newButton, closeButton])]),
+      log, list, form,
+    );
+    document.body.append(fab);
+    panel._teardown = () => { fab.remove(); document.removeEventListener("keydown", onKey); document.body.classList.remove("chat-open"); };
+    showLog();
   }
 
   function router(tabs, onShow) {
