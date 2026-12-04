@@ -85,3 +85,13 @@ tr.picked,tr.picked td,tr.picked:hover td{background:var(--accent-soft)}
 tr.dirty td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 tr.pickable select{cursor:pointer}
 @media(max-width:600px){tr.dirty{box-shadow:inset 3px 0 0 var(--accent);padding-inline-start:10px}tr.dirty td:first-child{box-shadow:none}}
+.state{display:grid;gap:10px;justify-items:start;align-content:center}
+.state p{margin:0}
+.state.skel{border-style:solid;border-color:transparent;background:linear-gradient(90deg,var(--soft) 0%,var(--bg) 50%,var(--soft) 100%);background-size:200% 100%}
+@media(prefers-reduced-motion:no-preference){.state.skel{animation:skel 1.4s ease-in-out infinite}}
+@keyframes skel{from{background-position:100% 0}to{background-position:-100% 0}}
+td.wrap{overflow-wrap:anywhere;min-width:18ch}
+.busy{pointer-events:none;opacity:.6;transition:opacity .2s}
+.toolbar .status{font-size:14px;font-weight:500}
+.toolbar .status:empty{display:none}
+@media(max-width:600px){.toolbar{position:static}}

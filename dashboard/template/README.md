@@ -30,33 +30,46 @@ digits and hyphens and avoid names claude.ai reserves (`settings`, `sidebar`, `c
 
 `await Shell.connect({server, probe: {tool, input}, demo: "demo-data.json"})` returns a source:
 
-- **live** when `claude.use("mcp")` resolves and the probe call succeeds within 10 seconds;
+- **live** when `claude.use("mcp")` resolves and the probe call succeeds within 30 seconds, which leaves
+  time to answer a permission prompt;
 - **demo** otherwise, read from the demo file: `{"generated_at": "...", "calls": [{"tool", "input", "result"}]}`.
-  A call matches on the tool name and the exact input.
+  A call matches on the tool name and the exact input. A missing call rejects with the code `no_demo`.
 
 The source has the same methods in both modes:
 
 | Method | Use |
 | --- | --- |
-| `watch(tool, input, handler)` | display data; `handler(payload, error, cache)` |
-| `read(tool, input)` | one fresh read, for example after an action |
-| `act(tool, input)` | an action; always rejects in demo mode |
+| `watch(tool, input, handler)` | display data; `handler(payload, error)`, and an exception thrown by the handler comes back as `handler(null, error)` |
+| `read(tool, input)` | one read, shared with watches of the same call |
+| `act(tool, input)` | an action that clears the cache; always rejects in demo mode |
 | `unwatchAll()` | before re-registering watches, for example on a month change |
+| `refresh()` | drops pending watches and the cache, so the next watches read again |
 | `mode`, `today` | `"live"` or `"demo"`; the reference date (the demo file's date in demo mode) |
+
+In live mode calls go through one queue, 400 ms apart, because the host limits how often a page
+may call tools. A call rejected for the rate limit is retried after 2, 4, 8 and 16 seconds. Results
+are cached by tool and input until `act` or `refresh`. `unwatchAll` and `refresh` start a new
+generation: queued calls of an older generation are skipped, and their handlers are not called.
 
 ## Helpers
 
 - `Shell.el(tag, attrs, children)`: builds elements; text goes in through `textContent`.
-- `Shell.state(target, "loading" | "error" | "empty", message)`.
+- `Shell.state(target, "loading" | "error" | "empty", message, {retry, height})`: `loading` shows a
+  skeleton, `height` keeps the layout from jumping, and `retry` adds a button labelled `Shell.texts.retry`.
 - `Shell.tiles(target, [{label, value, note, tone}])`.
 - `Shell.bars(target, [{label, value, text, mark, over}])`: HTML rows with percentage widths.
 - `Shell.line(target, {labels, series: [{name, color, values, width}], format})`: SVG redrawn by `ResizeObserver`.
-- `Shell.table(target, columns, rows, {stack, empty})`: columns are `{label, value(row), num, tone(row)}`.
+- `Shell.table(target, columns, rows, {stack, empty})`: columns are `{label, value(row), num, wrap, tone(row)}`;
+  `wrap` lets long text break inside the cell.
 - `Shell.router(tabs, onShow)`: hash routing.
 - `Shell.chat(panel, {intro, instructions, tools, labels})`: chat through the `sample` capability,
-  with `tools` as page functions; hidden when sampling is not granted. `labels` overrides the English
-  texts (`title`, `placeholder`, `question`, `ask`, `thinking`, `limited`, `failed`).
+  with `tools` as page functions; shows the `unavailable` text when sampling is not granted. `labels`
+  overrides the English texts (`title`, `placeholder`, `question`, `ask`, `thinking`, `limited`,
+  `failed`, `unavailable`). After a failed answer the question goes back into the input.
 - `Shell.use(name)`: `claude.use` with a 10 second limit, `null` outside Claude.
+- `Shell.isCancelled(error)`: true when the person declined a tool call.
+- `Shell.describe(error)`: a short text for an error, with its code.
+- `Shell.texts`: shared English texts (`retry`); a page in another language overrides them.
 
 ## A new dashboard
 

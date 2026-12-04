@@ -15,6 +15,7 @@
   <span class="brand">finsync</span>
   <label class="row"><span class="note">Miesiąc</span><select id="month" aria-label="Miesiąc"></select></label>
   <span id="source" class="badge">Łączenie…</span>
+  <button id="refresh" type="button" hidden>Odśwież</button>
   <button id="go-live" class="primary" type="button" hidden>Wczytaj prawdziwe dane</button>
   <button id="install" type="button" hidden>Zainstaluj jako aplikację</button>
 </header>
@@ -35,7 +36,7 @@
     </section>
     <section id="view-uncategorized" class="view" hidden>
       <div class="lede"><h1 id="unc-title">Do przypisania</h1><p>Wybierz kategorie dla wielu transakcji naraz i zapisz je jednym przyciskiem. Zaznacz „reguła”, żeby ten sam kontrahent trafiał do kategorii automatycznie.</p><p id="unc-demo" class="note" hidden>Tryb demo: zapisywanie jest wyłączone. W aplikacji Claude z podłączonym finsync zmiany trafiają prosto do Twojej bazy.</p></div>
-      <p id="unc-status" class="note" role="status"></p>
+      <div id="unc-tools" class="toolbar" hidden></div>
       <div id="unc"></div>
     </section>
     <section id="view-rules" class="view" hidden>
@@ -58,8 +59,11 @@
 <script src="template/shell.js"></script>
 <script>
 {
-  const { el, state, tiles, bars, line, table } = Shell;
+  const { el, esc, state, tiles, bars, line, table } = Shell;
+  Shell.texts.retry = "Spróbuj ponownie";
   const SERVER = "host:finsync";
+  const LIMIT = 500;
+  const STALE_MS = 10 * 60 * 1000;
   const TABS = [
     { id: "overview", label: "Przegląd" },
     { id: "transactions", label: "Transakcje" },
@@ -68,39 +72,53 @@
     { id: "budgets", label: "Budżety" },
     { id: "sync", label: "Synchronizacja" },
   ];
+  const HEIGHTS = { tiles: 96, trend: 300, categories: 220, compare: 220, tx: 320, unc: 320, rules: 140, budgets: 180, sync: 96, accesses: 110 };
   const $ = (id) => document.getElementById(id);
   const L = "pl-PL";
+  const touch = matchMedia("(pointer: coarse)").matches;
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const pad = (n) => String(n).padStart(2, "0");
   const money = (s) => { const [v, c] = String(s).split(" "); return { v: Number(v), c }; };
-  const fmt = (v, c = "PLN") => new Intl.NumberFormat(L, { style: "currency", currency: c, maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
+  const fmt = (v, c = "PLN") => { const d = Math.abs(v) >= 1000 ? 0 : 2; return new Intl.NumberFormat(L, { style: "currency", currency: c, minimumFractionDigits: d, maximumFractionDigits: d }).format(v); };
   const fmtExact = (s) => { const m = money(s); return new Intl.NumberFormat(L, { style: "currency", currency: m.c }).format(m.v); };
   const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
   const monthDate = (m) => { const [y, mo] = m.split("-").map(Number); return new Date(y, mo - 1, 1); };
+  const prevMonth = (m) => { const d = monthDate(m); return monthKey(new Date(d.getFullYear(), d.getMonth() - 1, 1)); };
   const monthName = (m, short) => monthDate(m).toLocaleString(L, short ? { month: "short" } : { month: "long", year: "numeric" });
   const range = (m) => { const d = monthDate(m); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return { date_from: `${m}-01`, date_to: `${m}-${pad(last)}` }; };
   const pln = (rows, key = "spent") => rows.filter((r) => money(r[key]).c === "PLN");
   const dateText = (iso) => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(L, { day: "numeric", month: "short", year: "numeric" }); };
   const timeText = (iso) => new Date(iso).toLocaleString(L, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const S = { tab: "overview", src: null, months: [], month: "", summaries: {}, categories: [], uncategorized: [], tx: [], sync: null };
+  const errText = (e) => Shell.describe(e);
+  const S = { tab: "overview", src: null, months: [], month: "", summaries: {}, categories: null, unc: null, uncPayload: null, tx: null, sync: null, loadedAt: 0 };
+  const loaded = new Set();
+  const again = (tab) => () => { loaded.delete(tab); loadTab(tab); };
+  const skeleton = (...ids) => { for (const id of ids) state($(id), "loading", "Wczytuję…", { height: HEIGHTS[id] }); };
+  let optionsHtml = "";
+  let trendKey = "";
 
   function renderOverview() {
-    const m = S.month, i = S.months.indexOf(m), prev = S.months[i - 1];
-    const cur = S.summaries[m], before = prev ? S.summaries[prev] : null;
-    if (!cur) return;
+    const m = S.month, prev = prevMonth(m);
+    const cur = S.summaries[m], before = S.summaries[prev] || null;
     const total = (s, k) => { const t = s && s.totals.find((x) => x.currency === "PLN"); return t ? money(t[k]).v : 0; };
-    const spent = total(cur, "expenses"), income = total(cur, "income"), net = total(cur, "net"), was = total(before, "expenses");
-    const inProgress = m === monthKey(S.src.today);
-    const change = was ? Math.round(((spent - was) / was) * 100) : null;
-    $("headline").textContent = `${cap(monthName(m))}${inProgress ? " do dziś" : ""}: wydano ${fmt(spent)}` + (change === null ? "" : `, o ${Math.abs(change)}% ${change < 0 ? "mniej" : "więcej"} niż miesiąc wcześniej`);
-    $("subline").textContent = (!S.src.reason ? "" : String(S.src.reason).startsWith("cancelled") ? "Pokazuję dane demo. Kliknij „Wczytaj prawdziwe dane”, żeby zobaczyć swoje. " : `Prawdziwe dane niedostępne (${S.src.reason}). `) + (inProgress ? `${S.src.today.getDate()}. dzień miesiąca. ` : "") + "Sumy obejmują konta w PLN, inne waluty są wypisane pod kategoriami.";
-    tiles($("tiles"), [
-      { label: "Wydano", value: fmt(spent), note: before ? `${monthName(prev, true)}: ${fmt(was)}` : "" },
-      { label: "Wpływy", value: fmt(income), note: before ? `${monthName(prev, true)}: ${fmt(total(before, "income"))}` : "" },
-      { label: "Bilans", value: fmt(net), tone: net < 0 ? "neg" : "pos", note: "wpływy minus wydatki" },
-      { label: "Do przypisania", value: String(S.uncategorized.length), note: "transakcji bez kategorii" },
-    ]);
+    if (cur) {
+      const spent = total(cur, "expenses"), income = total(cur, "income"), net = total(cur, "net"), was = total(before, "expenses");
+      const inProgress = m === monthKey(S.src.today);
+      const change = before && was ? Math.round(((spent - was) / was) * 100) : null;
+      $("headline").textContent = `${cap(monthName(m))}${inProgress ? " do dziś" : ""}: wydano ${fmt(spent)}` + (change === null ? "" : `, o ${Math.abs(change)}% ${change < 0 ? "mniej" : "więcej"} niż miesiąc wcześniej`);
+      const reason = S.src.reason ? (String(S.src.reason).startsWith("cancelled") ? "Pokazuję dane demo. Kliknij „Wczytaj prawdziwe dane”, żeby zobaczyć swoje. " : `Prawdziwe dane niedostępne (${S.src.reason}). `) : "";
+      $("subline").textContent = reason + (inProgress ? `${S.src.today.getDate()}. dzień miesiąca. ` : "") + "Sumy obejmują konta w PLN, inne waluty są wypisane pod kategoriami.";
+      tiles($("tiles"), [
+        { label: "Wydano", value: fmt(spent), note: before ? `${monthName(prev, true)}: ${fmt(was)}` : "" },
+        { label: "Wpływy", value: fmt(income), note: before ? `${monthName(prev, true)}: ${fmt(total(before, "income"))}` : "" },
+        { label: "Bilans", value: fmt(net), tone: net < 0 ? "neg" : "pos", note: "wpływy minus wydatki" },
+        { label: "Do przypisania", value: S.unc ? String(S.unc.length) : "…", note: "transakcji bez kategorii" },
+      ]);
+    }
     if (S.months.every((x) => S.summaries[x])) {
+      const key = S.months.map((x) => JSON.stringify(S.summaries[x].totals)).join("|");
+      if (key === trendKey) return;
+      trendKey = key;
       line($("trend"), {
         labels: S.months.map((x) => monthName(x, true)),
         series: [
@@ -113,7 +131,7 @@
   }
 
   function renderCategories(data, error) {
-    if (error) return state($("categories"), "error", `Nie udało się wczytać kategorii: ${error.message || error}`);
+    if (error) return state($("categories"), "error", `Nie udało się wczytać kategorii: ${errText(error)}`, { retry: again("overview") });
     const rows = pln(data.categories).map((r) => ({ label: r.category || "Bez kategorii", value: money(r.spent).v, text: fmtExact(r.spent) })).sort((a, b) => b.value - a.value);
     if (!rows.length) state($("categories"), "empty", "Brak wydatków w tym miesiącu.");
     else bars($("categories"), rows);
@@ -122,29 +140,36 @@
   }
 
   function renderCompare(data, error) {
-    if (error) return state($("compare"), "error", `Nie udało się porównać miesięcy: ${error.message || error}`);
+    if (error?.code === "no_demo") return state($("compare"), "empty", "Dane demo zawierają porównanie tylko dla dwóch ostatnich miesięcy.");
+    if (error) return state($("compare"), "error", `Nie udało się porównać miesięcy: ${errText(error)}`, { retry: again("overview") });
     $("compare-title").textContent = `${cap(monthName(data.month_b))} wobec poprzedniego miesiąca`;
     const rows = data.categories.slice().sort((a, b) => money(a.change).v - money(b.change).v);
     table($("compare"), [
       { label: "Kategoria", value: (r) => r.category || "Bez kategorii" },
-      { label: monthName(data.month_a, true), num: true, value: (r) => fmtExact(r.spent_a) },
-      { label: monthName(data.month_b, true), num: true, value: (r) => fmtExact(r.spent_b) },
+      { label: cap(monthName(data.month_a, true)), num: true, value: (r) => fmtExact(r.spent_a) },
+      { label: cap(monthName(data.month_b, true)), num: true, value: (r) => fmtExact(r.spent_b) },
       { label: "Zmiana", num: true, value: (r) => fmtExact(r.change), tone: (r) => (money(r.change).v > 0 ? "neg" : "pos") },
     ], rows, { empty: "Brak wydatków w obu miesiącach." });
   }
 
-  function categoryOptions(select, selected, extra) {
-    select.replaceChildren(...extra.map(([v, t]) => el("option", { value: v, text: t })), ...S.categories.map((c) => el("option", { value: String(c.id), text: c.name })));
-    select.value = selected;
+  function setCategories(list) {
+    S.categories = list;
+    optionsHtml = list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+    const filter = $("tx-category"), value = filter.value;
+    filter.innerHTML = `<option value="">Wszystkie kategorie</option><option value="none">Bez kategorii</option>${optionsHtml}`;
+    filter.value = value;
   }
 
+  const fillSelect = (select, first, value) => { select.innerHTML = `<option value="">${esc(first)}</option>${optionsHtml}`; select.value = value; };
+
   function renderTx() {
+    if (!S.tx) return;
     const q = $("tx-search").value.trim().toLowerCase(), cat = $("tx-category").value;
     const rows = S.tx.filter((t) => (!q || `${t.description} ${t.counterparty || ""}`.toLowerCase().includes(q)) && (cat === "" || (cat === "none" ? t.category_id === null : String(t.category_id) === cat)));
-    $("tx-count").textContent = `${cap(monthName(S.month))}: ${rows.length} z ${S.tx.length} transakcji.`;
+    $("tx-count").textContent = `${cap(monthName(S.month))}: ${rows.length} z ${S.tx.length} transakcji.` + (S.tx.length >= LIMIT ? ` Pokazuję pierwsze ${LIMIT}.` : "");
     table($("tx"), [
       { label: "Data", value: (t) => dateText(t.date), tone: () => "nowrap" },
-      { label: "Opis", value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
+      { label: "Opis", wrap: true, value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
       { label: "Kategoria", value: (t) => (t.internal_transfer ? "Przelew własny" : t.category || "Bez kategorii"), tone: (t) => (t.category ? "" : "muted") },
       { label: "Kwota", num: true, value: (t) => fmtExact(t.amount), tone: (t) => (money(t.amount).v > 0 ? "pos" : "") },
     ], rows, { empty: "Brak pasujących transakcji." });
@@ -152,134 +177,203 @@
 
   const pending = new Map();
   const draft = (id) => { if (!pending.has(id)) pending.set(id, { pick: false, category: "", rule: false }); return pending.get(id); };
+  const rowById = new Map();
+  const U = {};
   let saving = false;
   let lastPick = -1;
 
-  function renderUncategorized() {
-    const demo = S.src.mode === "demo";
-    const ids = new Set(S.uncategorized.map((t) => t.id));
-    for (const id of pending.keys()) if (!ids.has(id)) pending.delete(id);
-    $("unc-title").textContent = `Do przypisania: ${S.uncategorized.length}`;
-    if (!S.uncategorized.length) return state($("unc"), "empty", "Wszystkie transakcje mają kategorię.");
-    const off = demo || saving;
-    const ready = () => S.uncategorized.filter((t) => draft(t.id).category).length;
-    const picked = () => S.uncategorized.filter((t) => draft(t.id).pick);
-    const save = el("button", { type: "button", class: "primary", disabled: off, onclick: saveAll });
-    const count = () => { const n = ready(); save.textContent = `Zapisz zmiany (${n})`; save.disabled = off || !n; };
-    const all = el("input", { type: "checkbox", id: "unc-all", disabled: off, onchange: (e) => { for (const t of S.uncategorized) draft(t.id).pick = e.target.checked; lastPick = -1; sync(); } });
-    const bulk = el("select", { id: "unc-bulk", "aria-label": "Kategoria dla zaznaczonych", disabled: off });
-    categoryOptions(bulk, "", [["", "Kategoria dla zaznaczonych…"]]);
-    const apply = el("button", { type: "button", disabled: off, onclick: () => {
-      if (!bulk.value) return ($("unc-status").textContent = "Najpierw wybierz kategorię dla zaznaczonych.");
-      const rows = picked();
-      if (!rows.length) return ($("unc-status").textContent = "Najpierw zaznacz transakcje.");
-      for (const t of rows) Object.assign(draft(t.id), { category: bulk.value, pick: false });
-      $("unc-status").textContent = `Ustawiono kategorię dla ${rows.length} transakcji. Zapisz zmiany, żeby je utrwalić.`;
-      renderUncategorized();
-    } });
-    const info = el("span", { class: "note", "aria-live": "polite" });
-    const sync = () => {
-      const n = picked().length;
-      apply.textContent = n ? `Ustaw zaznaczonym (${n})` : "Ustaw zaznaczonym";
-      info.textContent = n ? `Zaznaczone: ${n}. Shift+klik zaznacza zakres.` : "Kliknij wiersz, żeby go zaznaczyć. Shift+klik zaznacza zakres.";
-      all.checked = n === S.uncategorized.length;
-      all.indeterminate = n > 0 && n < S.uncategorized.length;
-      trs.forEach((tr, i) => {
-        const d = draft(S.uncategorized[i].id);
-        tr.classList.toggle("picked", d.pick);
-        tr.classList.toggle("dirty", !!d.category);
-        tr.querySelector(`#unc-pick-${S.uncategorized[i].id}`).checked = d.pick;
-      });
-    };
-    let trs = [];
-    const pick = (i, value, range) => {
-      const [a, b] = range && lastPick >= 0 ? [Math.min(lastPick, i), Math.max(lastPick, i)] : [i, i];
-      for (let k = a; k <= b; k++) draft(S.uncategorized[k].id).pick = value;
-      lastPick = i;
-      sync();
-    };
-    const tools = el("div", { class: "toolbar" }, [el("div", { class: "row" }, [el("label", { class: "row check" }, [all, "Zaznacz wszystkie"]), bulk, apply, save]), info]);
-    const box = el("div");
-    table(box, [
-      { label: "Wybór", value: (t) => { const c = el("input", { type: "checkbox", id: `unc-pick-${t.id}`, "aria-label": "Zaznacz", disabled: off, onclick: (e) => { e.stopPropagation(); pick(S.uncategorized.indexOf(t), e.target.checked, e.shiftKey); } }); c.checked = draft(t.id).pick; return c; } },
-      { label: "Data", value: (t) => dateText(t.date), tone: () => "nowrap" },
-      { label: "Opis", value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
-      { label: "Kwota", num: true, value: (t) => fmtExact(t.amount) },
-      { label: "Kategoria", value: (t) => { const sel = el("select", { id: `unc-cat-${t.id}`, "aria-label": "Kategoria", disabled: off, onchange: (e) => { draft(t.id).category = e.target.value; count(); sync(); } }); categoryOptions(sel, draft(t.id).category, [["", "Wybierz…"]]); return sel; } },
-      { label: "Reguła", value: (t) => { const c = el("input", { type: "checkbox", id: `unc-rule-${t.id}`, disabled: off, onchange: (e) => { draft(t.id).rule = e.target.checked; } }); c.checked = draft(t.id).rule; return el("label", { class: "row" }, [c, "reguła"]); } },
-    ], S.uncategorized);
-    trs = [...box.querySelectorAll("tbody tr")];
-    trs.forEach((tr, i) => {
-      if (off) return;
-      tr.classList.add("pickable");
-      tr.addEventListener("click", (e) => {
-        if (e.target.closest("select, input, label, button")) return;
-        if (e.shiftKey) e.preventDefault();
-        pick(i, !draft(S.uncategorized[i].id).pick, e.shiftKey);
-      });
+  function buildUncTools() {
+    U.all = el("input", { type: "checkbox", id: "unc-all", onchange: (e) => { for (const t of S.unc || []) draft(t.id).pick = e.target.checked; lastPick = -1; syncUnc(); } });
+    U.bulk = el("select", { id: "unc-bulk", "aria-label": "Kategoria dla zaznaczonych" });
+    U.apply = el("button", { type: "button", text: "Ustaw zaznaczonym", onclick: applyBulk });
+    U.save = el("button", { type: "button", class: "primary", text: "Zapisz zmiany (0)", onclick: saveAll });
+    U.info = el("span", { class: "note" });
+    U.status = el("span", { class: "status", role: "status", "aria-live": "polite" });
+    $("unc-tools").replaceChildren(el("div", { class: "row" }, [el("label", { class: "row check" }, [U.all, "Zaznacz wszystkie"]), U.bulk, U.apply, U.save]), U.info, U.status);
+    const rowOf = (e) => { const tr = e.target.closest("tr[data-id]"); return tr ? Number(tr.dataset.id) : null; };
+    $("unc").addEventListener("click", (e) => {
+      const id = rowOf(e);
+      if (id === null || saving || S.src.mode === "demo") return;
+      const i = S.unc.findIndex((t) => t.id === id);
+      if (e.target.matches("input.pick")) return pick(i, e.target.checked, e.shiftKey);
+      if (e.target.closest("select, input, label, button")) return;
+      pick(i, !draft(id).pick, e.shiftKey);
     });
-    $("unc").replaceChildren(tools, box);
-    count();
-    sync();
+    $("unc").addEventListener("mousedown", (e) => { if (e.shiftKey && e.target.closest("tr[data-id]")) e.preventDefault(); });
+    $("unc").addEventListener("change", (e) => {
+      const id = rowOf(e);
+      if (id === null) return;
+      if (e.target.matches("select.cat")) { draft(id).category = e.target.value; syncUnc(); }
+      else if (e.target.matches("input.rule")) draft(id).rule = e.target.checked;
+    });
+  }
+
+  function pick(i, value, range) {
+    if (i < 0) return;
+    const [a, b] = range && lastPick >= 0 ? [Math.min(lastPick, i), Math.max(lastPick, i)] : [i, i];
+    for (let k = a; k <= b; k++) draft(S.unc[k].id).pick = value;
+    lastPick = i;
+    syncUnc();
+  }
+
+  function setUncBusy(busy) {
+    $("unc").classList.toggle("busy", busy);
+    for (const c of [U.all, U.bulk, U.apply]) c.disabled = busy || S.src.mode === "demo";
+    syncUnc();
+  }
+
+  function renderUncategorized() {
+    if (!S.unc) return;
+    const demo = S.src.mode === "demo";
+    const ids = new Set(S.unc.map((t) => t.id));
+    for (const id of pending.keys()) if (!ids.has(id)) pending.delete(id);
+    lastPick = -1;
+    rowById.clear();
+    $("unc-title").textContent = `Do przypisania: ${S.unc.length}`;
+    if (!S.unc.length) {
+      $("unc-tools").hidden = true;
+      return state($("unc"), "empty", "Wszystkie transakcje mają kategorię.");
+    }
+    $("unc-tools").hidden = false;
+    fillSelect(U.bulk, "Kategoria dla zaznaczonych…", U.bulk.value);
+    const labels = ["Wybór", "Data", "Opis", "Kwota", "Kategoria", "Reguła"];
+    const td = (i, children, cls) => el("td", { class: cls || "", "data-l": labels[i] }, children);
+    const body = el("tbody", {}, S.unc.map((t) => {
+      const d = draft(t.id);
+      const select = el("select", { class: "cat", "aria-label": "Kategoria", disabled: demo });
+      fillSelect(select, "Wybierz…", d.category);
+      const tr = el("tr", { "data-id": t.id, class: demo ? "" : "pickable" }, [
+        td(0, el("input", { type: "checkbox", class: "pick", "aria-label": "Zaznacz", disabled: demo })),
+        td(1, dateText(t.date), "nowrap"),
+        td(2, el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]), "wrap"),
+        td(3, fmtExact(t.amount), "num"),
+        td(4, select),
+        td(5, el("label", { class: "row check" }, [el("input", { type: "checkbox", class: "rule", disabled: demo, checked: d.rule }), "reguła"])),
+      ]);
+      rowById.set(t.id, tr);
+      return tr;
+    }));
+    $("unc").replaceChildren(el("table", { class: "stack" }, [el("thead", {}, el("tr", {}, labels.map((l, i) => el("th", { class: i === 3 ? "num" : "", text: l })))), body]));
+    setUncBusy(saving);
+  }
+
+  function syncUnc() {
+    if (!S.unc || !U.save) return;
+    const demo = S.src.mode === "demo";
+    let picked = 0, ready = 0;
+    for (const t of S.unc) {
+      const d = draft(t.id), tr = rowById.get(t.id);
+      if (d.pick) picked++;
+      if (d.category) ready++;
+      if (!tr) continue;
+      tr.classList.toggle("picked", d.pick);
+      tr.classList.toggle("dirty", Boolean(d.category));
+      tr.querySelector("input.pick").checked = d.pick;
+    }
+    U.apply.textContent = picked ? `Ustaw zaznaczonym (${picked})` : "Ustaw zaznaczonym";
+    U.save.textContent = `Zapisz zmiany (${ready})`;
+    U.save.disabled = demo || saving || !ready;
+    U.all.checked = picked > 0 && picked === S.unc.length;
+    U.all.indeterminate = picked > 0 && picked < S.unc.length;
+    U.info.textContent = (picked ? `Zaznaczone: ${picked}. ` : "") + (touch ? "Dotknij wiersza, żeby go zaznaczyć." : "Kliknij wiersz, żeby go zaznaczyć. Shift+klik zaznacza zakres.") + (S.unc.length >= LIMIT ? ` Pokazuję pierwsze ${LIMIT}, kolejne pojawią się po zapisaniu tych.` : "");
+  }
+
+  function applyBulk() {
+    if (!U.bulk.value) return (U.status.textContent = "Najpierw wybierz kategorię dla zaznaczonych.");
+    const rows = S.unc.filter((t) => draft(t.id).pick);
+    if (!rows.length) return (U.status.textContent = "Najpierw zaznacz transakcje.");
+    for (const t of rows) {
+      Object.assign(draft(t.id), { category: U.bulk.value, pick: false });
+      rowById.get(t.id).querySelector("select.cat").value = U.bulk.value;
+    }
+    lastPick = -1;
+    U.status.textContent = `Ustawiono kategorię dla ${rows.length} transakcji. Zapisz zmiany, żeby je utrwalić.`;
+    syncUnc();
+  }
+
+  function invalidate() {
+    for (const tab of ["overview", "transactions", "budgets", "rules", "uncategorized"]) loaded.delete(tab);
   }
 
   async function saveAll() {
-    const rows = S.uncategorized.filter((t) => draft(t.id).category);
+    const rows = S.unc.filter((t) => draft(t.id).category);
     if (!rows.length || saving) return;
     saving = true;
-    renderUncategorized();
-    let done = 0, updated = 0;
-    const failed = [];
-    for (const t of rows) {
+    setUncBusy(true);
+    let done = 0, updated = 0, stopped = false;
+    const errors = [];
+    for (const [i, t] of rows.entries()) {
+      U.status.textContent = `Zapisuję ${i + 1} z ${rows.length}…`;
       const d = draft(t.id);
-      $("unc-status").textContent = `Zapisuję ${done + failed.length + 1} z ${rows.length}…`;
       try {
         const r = await S.src.act("set_category", { transaction_id: t.id, category: Number(d.category), create_rule: d.rule });
-        pending.delete(t.id);
         done++;
         updated += r.updated || 0;
+        pending.delete(t.id);
+        rowById.get(t.id)?.remove();
+        rowById.delete(t.id);
+        S.unc = S.unc.filter((x) => x.id !== t.id);
+        $("unc-title").textContent = `Do przypisania: ${S.unc.length}`;
       } catch (error) {
-        failed.push(`${t.description}: ${error.message || error}`);
+        if (Shell.isCancelled(error)) { stopped = true; break; }
+        errors.push(`${t.description}: ${errText(error)}`);
       }
     }
-    try {
-      S.uncategorized = (await S.src.read("get_uncategorized", { limit: 500 })).transactions;
-    } catch (error) {
-      failed.push(`Odświeżenie listy: ${error.message || error}`);
-    }
     saving = false;
-    $("unc-status").textContent = `Zapisano ${done} z ${rows.length}.` + (updated ? ` Reguły przypisały kategorię ${updated} innym transakcjom.` : "") + (failed.length ? ` Nie zapisano: ${failed.join("; ")}` : "");
+    invalidate();
+    loaded.add("uncategorized");
+    try {
+      const fresh = await S.src.read("get_uncategorized", { limit: LIMIT });
+      S.uncPayload = fresh;
+      S.unc = fresh.transactions;
+    } catch (error) {
+      errors.push(`odświeżenie listy: ${errText(error)}`);
+    }
     renderUncategorized();
     renderOverview();
     updateTray();
+    U.status.textContent = `Zapisano ${done} z ${rows.length}.` + (updated ? ` Reguły przypisały kategorię ${updated} innym transakcjom.` : "") + (stopped ? " Zapis przerwany, bo anulowano potwierdzenie." : "") + (errors.length ? ` Nie zapisano: ${errors.join("; ")}` : "");
   }
 
   function renderRules(data, error) {
-    if (error) return state($("rules"), "error", `Nie udało się wczytać reguł: ${error.message || error}`);
+    if (error) return state($("rules"), "error", `Nie udało się wczytać reguł: ${errText(error)}`, { retry: again("rules") });
     const demo = S.src.mode === "demo";
     table($("rules"), [
-      { label: "Warunek", value: (r) => `${r.field === "counterparty" ? "Kontrahent" : "Opis"} zawiera „${r.pattern}”` },
+      { label: "Warunek", wrap: true, value: (r) => `${r.field === "counterparty" ? "Kontrahent" : "Opis"} zawiera „${r.pattern}”` },
       { label: "Kategoria", value: (r) => r.category },
-      { label: "Decyzja", value: (r) => el("span", { class: "row" }, [
-        el("button", { type: "button", class: "primary", disabled: demo, text: "Zatwierdź", onclick: () => review(r, true) }),
-        el("button", { type: "button", disabled: demo, text: "Odrzuć", onclick: () => review(r, false) }),
-      ]) },
+      { label: "Decyzja", value: (r) => {
+        const yes = el("button", { type: "button", class: "primary", disabled: demo, text: "Zatwierdź" });
+        const no = el("button", { type: "button", disabled: demo, text: "Odrzuć" });
+        yes.onclick = () => review(r, true, [yes, no]);
+        no.onclick = () => review(r, false, [yes, no]);
+        return el("span", { class: "row" }, [yes, no]);
+      } },
     ], data.rules, { empty: "Brak reguł do oceny." });
   }
 
-  async function review(rule, approve) {
+  async function review(rule, approve, buttons) {
+    for (const b of buttons) b.disabled = true;
     $("rules-status").textContent = "Zapisuję…";
+    let r;
     try {
-      const r = await S.src.act("review_rule", { rule_id: rule.id, approve });
-      $("rules-status").textContent = `${approve ? "Zatwierdzono" : "Odrzucono"} regułę. Zaktualizowane transakcje: ${r.updated}.`;
+      r = await S.src.act("review_rule", { rule_id: rule.id, approve });
+    } catch (error) {
+      for (const b of buttons) b.disabled = false;
+      $("rules-status").textContent = Shell.isCancelled(error) ? "Anulowano." : `Nie zapisano: ${errText(error)}`;
+      return;
+    }
+    invalidate();
+    loaded.add("rules");
+    $("rules-status").textContent = `${approve ? "Zatwierdzono" : "Odrzucono"} regułę. Zaktualizowane transakcje: ${r.updated}.`;
+    try {
       renderRules(await S.src.read("list_proposed_rules", {}));
     } catch (error) {
-      $("rules-status").textContent = `Nie zapisano: ${error.message || error}`;
+      $("rules-status").textContent += ` Nie udało się odświeżyć listy: ${errText(error)}`;
     }
   }
 
   function renderBudgets(data, error) {
-    if (error) return state($("budgets"), "error", `Nie udało się wczytać budżetów: ${error.message || error}`);
+    if (error) return state($("budgets"), "error", `Nie udało się wczytać budżetów: ${errText(error)}`, { retry: again("budgets") });
     const over = data.categories.filter((b) => money(b.remaining).v < 0).length;
     $("budget-title").textContent = data.categories.length ? `${cap(monthName(data.month))}: przekroczone budżety ${over} z ${data.categories.length}` : "Budżety";
     if (!data.categories.length) return state($("budgets"), "empty", "Brak budżetów. Dodaj je poleceniem finsync budget set.");
@@ -287,7 +381,11 @@
   }
 
   function renderSync(data, error) {
-    if (error) return state($("sync"), "error", `Nie udało się wczytać stanu synchronizacji: ${error.message || error}`);
+    if (error) {
+      const message = `Nie udało się wczytać stanu synchronizacji: ${errText(error)}`;
+      state($("sync"), "error", message, { retry: again("sync") });
+      return state($("accesses"), "error", message);
+    }
     S.sync = data;
     const last = data.last_sync, consent = data.consent;
     $("sync-title").textContent = consent ? (consent.expired ? `Dostęp do ${consent.bank} wygasł` : `Dostęp do ${consent.bank} ważny jeszcze ${consent.days_left} dni`) : "Brak połączonego banku";
@@ -307,10 +405,10 @@
   }
 
   async function updateTray() {
-    if (S.src.mode !== "live") return;
+    if (!S.src || S.src.mode !== "live" || !S.unc) return;
     const desktop = await Shell.use("desktop");
     if (!desktop || !desktop.tray) return;
-    const n = S.uncategorized.length;
+    const n = S.unc.length;
     desktop.tray.set({ title: n ? `${n} do przypisania` : "finsync", toolTip: n ? `Transakcje bez kategorii: ${n}` : "Wszystko ma kategorię" }).catch((e) => console.warn(e));
   }
 
@@ -319,7 +417,8 @@
     if (S.src.mode !== "live" || !c || c.days_left > 7) return;
     const desktop = await Shell.use("desktop");
     if (!desktop || !desktop.notification) return;
-    const key = `finsync-consent-${monthKey(new Date())}-${new Date().getDate()}`;
+    const now = new Date();
+    const key = `finsync-consent-${monthKey(now)}-${now.getDate()}`;
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch {}
     const body = c.expired ? `Dostęp do ${c.bank} wygasł. Odnów go poleceniem finsync connect.` : `Dostęp do ${c.bank} wygaśnie za ${c.days_left} dni. Odnów go poleceniem finsync connect.`;
     desktop.notification.show({ body }).catch((e) => console.warn(e));
@@ -339,25 +438,46 @@
     desktop.install.state().then(offer, () => {});
   }
 
-  const loaded = new Set();
-
   function loadTab(tab) {
     const src = S.src, m = S.month;
     if (!src || loaded.has(tab)) return;
     loaded.add(tab);
-    const needCategories = () => src.watch("list_categories", {}, (d) => { if (!d) return; S.categories = d.categories; categoryOptions($("tx-category"), $("tx-category").value, [["", "Wszystkie kategorie"], ["none", "Bez kategorii"]]); renderTx(); renderUncategorized(); });
-    const needUncategorized = () => src.watch("get_uncategorized", { limit: 500 }, (d, e) => { if (e) return state($("unc"), "error", `Nie udało się wczytać: ${e.message || e}`); S.uncategorized = d.transactions; renderUncategorized(); renderOverview(); updateTray(); });
-    const summary = (x) => src.watch("get_summary", { month: x }, (d, e) => { if (d) { S.summaries[x] = d; renderOverview(); } else if (x === m) state($("tiles"), "error", `Nie udało się wczytać podsumowania: ${e.message || e}`); else state($("trend"), "error", `Nie udało się wczytać trendu: ${e.message || e}`); });
+    S.loadedAt = Date.now();
+    const retry = again(tab);
+    const needCategories = () => src.watch("list_categories", {}, (d, e) => {
+      if (e || S.categories === d.categories) return;
+      setCategories(d.categories);
+      renderTx();
+      renderUncategorized();
+    });
+    const needUncategorized = () => src.watch("get_uncategorized", { limit: LIMIT }, (d, e) => {
+      if (e) return state($("unc"), "error", `Nie udało się wczytać: ${errText(e)}`, { retry: again("uncategorized") });
+      if (d === S.uncPayload) return;
+      S.uncPayload = d;
+      S.unc = d.transactions;
+      renderUncategorized();
+      renderOverview();
+      updateTray();
+    });
+    const summary = (x) => src.watch("get_summary", { month: x }, (d, e) => {
+      if (d) { S.summaries[x] = d; return renderOverview(); }
+      if (x === S.month) state($("tiles"), "error", `Nie udało się wczytać podsumowania: ${errText(e)}`, { retry });
+      else if (S.months.includes(x)) state($("trend"), "error", `Nie udało się wczytać trendu: ${errText(e)}`, { retry });
+    });
     if (tab === "overview") {
-      summary(m);
-      needUncategorized();
+      if (!S.summaries[m]) summary(m);
       src.watch("get_spending_by_category", range(m), renderCategories);
-      const last = S.months.slice(-2);
-      src.watch("compare_months", { month_a: last[0], month_b: last[1] }, renderCompare);
-      for (const x of S.months.slice().reverse()) if (x !== m) summary(x);
+      src.watch("compare_months", { month_a: prevMonth(m), month_b: m }, renderCompare);
+      for (const x of [prevMonth(m), ...S.months.slice().reverse()]) if (!S.summaries[x] && x !== m) summary(x);
+      needUncategorized();
+      renderOverview();
     } else if (tab === "transactions") {
       needCategories();
-      src.watch("get_transactions", { ...range(m), limit: 500 }, (d, e) => { if (e) return state($("tx"), "error", `Nie udało się wczytać transakcji: ${e.message || e}`); S.tx = d.transactions; renderTx(); });
+      src.watch("get_transactions", { ...range(m), limit: LIMIT }, (d, e) => {
+        if (e) return state($("tx"), "error", `Nie udało się wczytać transakcji: ${errText(e)}`, { retry });
+        S.tx = d.transactions;
+        renderTx();
+      });
     } else if (tab === "uncategorized") {
       needCategories();
       needUncategorized();
@@ -370,63 +490,89 @@
     }
   }
 
-  function load() {
+  function changeMonth(m) {
+    S.month = m;
     S.src.unwatchAll();
     loaded.clear();
-    S.summaries = {};
+    S.tx = null;
+    $("tx-count").textContent = "";
     $("headline").textContent = "Wczytuję miesiąc…";
-    for (const id of ["tiles", "trend", "categories", "compare", "tx", "budgets"]) state($(id), "loading", "Wczytuję…");
+    $("subline").textContent = "";
+    $("other").textContent = "";
+    $("compare-title").textContent = "Zmiana wobec poprzedniego miesiąca";
+    skeleton("tiles", "categories", "compare", "tx", "budgets");
+    loadTab(S.tab);
+  }
+
+  function refresh() {
+    S.src.refresh();
+    loaded.clear();
+    S.summaries = {};
+    S.uncPayload = null;
+    S.categories = null;
     loadTab(S.tab);
   }
 
   const chatTools = [
     { name: "get_summary", description: "Income, expenses and net per currency, plus top categories, for a month.", inputSchema: { type: "object", properties: { month: { type: "string", description: "YYYY-MM" } }, required: ["month"] }, execute: ({ month }) => S.src.read("get_summary", { month }) },
     { name: "get_spending_by_category", description: "Spending per category for a month.", inputSchema: { type: "object", properties: { month: { type: "string", description: "YYYY-MM" } }, required: ["month"] }, execute: ({ month }) => S.src.read("get_spending_by_category", range(month)) },
-    { name: "get_transactions", description: "Transactions of a month: date, amount, description, counterparty, category.", inputSchema: { type: "object", properties: { month: { type: "string", description: "YYYY-MM" } }, required: ["month"] }, execute: async ({ month }) => (await S.src.read("get_transactions", { ...range(month), limit: 500 })).transactions.map(({ date, amount, description, counterparty, category }) => ({ date, amount, description, counterparty, category })) },
+    { name: "get_transactions", description: "Transactions of a month: date, amount, description, counterparty, category.", inputSchema: { type: "object", properties: { month: { type: "string", description: "YYYY-MM" } }, required: ["month"] }, execute: async ({ month }) => (await S.src.read("get_transactions", { ...range(month), limit: LIMIT })).transactions.map(({ date, amount, description, counterparty, category }) => ({ date, amount, description, counterparty, category })) },
     { name: "get_budget_status", description: "PLN spending against each monthly budget.", inputSchema: { type: "object", properties: { month: { type: "string", description: "YYYY-MM" } }, required: ["month"] }, execute: ({ month }) => S.src.read("get_budget_status", { month }) },
-    { name: "get_uncategorized", description: "Transactions without a category.", inputSchema: { type: "object", properties: {} }, execute: () => S.src.read("get_uncategorized", { limit: 500 }) },
+    { name: "get_uncategorized", description: "Transactions without a category.", inputSchema: { type: "object", properties: {} }, execute: () => S.src.read("get_uncategorized", { limit: LIMIT }) },
     { name: "list_categories", description: "All category names and ids.", inputSchema: { type: "object", properties: {} }, execute: () => S.src.read("list_categories", {}) },
   ];
 
-  function apply(src) {
+  function useSource(src) {
+    if (S.src) S.src.unwatchAll();
     S.src = src;
     const live = src.mode === "live";
     $("source").textContent = live ? "Prawdziwe dane" : "Dane demo";
     $("source").className = `badge ${live ? "live" : "demo"}`;
     $("source").title = live ? "" : `Prawdziwe dane niedostępne: ${src.reason}`;
     $("go-live").hidden = live || !String(src.reason).startsWith("cancelled");
+    $("refresh").hidden = !live;
     $("unc-demo").hidden = $("rules-demo").hidden = live;
     const t = src.today;
     S.months = [5, 4, 3, 2, 1, 0].map((k) => monthKey(new Date(t.getFullYear(), t.getMonth() - k, 1)));
     S.month = S.months[5];
-    S.uncategorized = [];
-    S.tx = [];
-    $("subline").textContent = "";
-    for (const id of ["unc", "rules", "sync", "accesses"]) state($(id), "loading", "Wczytuję…");
+    Object.assign(S, { summaries: {}, categories: null, unc: null, uncPayload: null, tx: null, sync: null });
+    pending.clear();
+    trendKey = "";
+    loaded.clear();
     $("month").replaceChildren(...S.months.slice().reverse().map((x) => el("option", { value: x, text: monthName(x) })));
     $("month").value = S.month;
-    load();
+    $("headline").textContent = "Wczytuję miesiąc…";
+    $("subline").textContent = "";
+    $("unc-tools").hidden = true;
+    skeleton(...Object.keys(HEIGHTS));
+    loadTab(S.tab);
     const today = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
     Shell.chat($("chat"), {
       intro: live ? "Odpowiedzi powstają z narzędzi finsync. Opisy są już zanonimizowane." : "Odpowiedzi powstają z danych demo na tej stronie.",
       instructions: `You answer questions about the user's personal spending. Today is ${today}. Use the tools; amounts are strings like "455.50 PLN" and expenses are positive "spent" values. Answer briefly in Polish, with exact figures.`,
       tools: chatTools,
-      labels: { title: "Zapytaj Claude", placeholder: "Zapytaj o swoje wydatki", question: "Pytanie", ask: "Zapytaj", thinking: "Myślę…", limited: "Za dużo pytań naraz. Spróbuj za minutę.", failed: "Brak odpowiedzi:" },
+      labels: { title: "Zapytaj Claude", placeholder: "Zapytaj o swoje wydatki", question: "Pytanie", ask: "Zapytaj", thinking: "Myślę…", limited: "Za dużo pytań naraz. Spróbuj za minutę.", failed: "Brak odpowiedzi:", unavailable: "Czat jest niedostępny w tym widoku." },
     });
   }
 
   const connect = () => Shell.connect({ server: SERVER, probe: { tool: "get_sync_status" }, demo: "demo-data.json" });
 
   async function start() {
-    $("month").addEventListener("change", (e) => { S.month = e.target.value; load(); });
-    $("tx-search").addEventListener("input", renderTx);
+    buildUncTools();
+    $("month").addEventListener("change", (e) => changeMonth(e.target.value));
+    let typing;
+    $("tx-search").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(renderTx, 150); });
     $("tx-category").addEventListener("change", renderTx);
+    $("refresh").addEventListener("click", refresh);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && S.src && S.src.mode === "live" && Date.now() - S.loadedAt > STALE_MS) refresh();
+    });
     $("go-live").addEventListener("click", async () => {
       $("go-live").disabled = true;
       $("go-live").textContent = "Łączenie…";
       try {
         const src = await connect();
-        if (src.mode === "live") apply(src);
+        if (src.mode === "live") useSource(src);
         else $("source").title = `Prawdziwe dane niedostępne: ${src.reason}`;
       } finally {
         $("go-live").disabled = false;
@@ -434,15 +580,15 @@
       }
     });
     try {
-      apply(await connect());
+      useSource(await connect());
     } catch (error) {
       $("source").textContent = "Brak danych";
-      return state($("tiles"), "error", `Nie udało się wczytać danych: ${error.message || error}`);
+      return state($("tiles"), "error", `Nie udało się wczytać danych: ${errText(error)}`, { retry: () => location.reload() });
     }
     offerInstall();
   }
 
-  for (const id of ["tiles", "trend", "categories", "compare", "tx", "unc", "rules", "budgets", "sync", "accesses"]) state($(id), "loading", "Wczytuję…");
+  skeleton(...Object.keys(HEIGHTS));
   Shell.router(TABS, (id) => { S.tab = id; loadTab(id); });
   start();
 }

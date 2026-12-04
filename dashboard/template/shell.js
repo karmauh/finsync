@@ -1,10 +1,19 @@
 (() => {
-  const LIVE_TIMEOUT_MS = 10000;
+  const USE_TIMEOUT_MS = 10000;
+  const PROBE_TIMEOUT_MS = 30000;
+  const GAP_MS = 400;
+  const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000];
+  const texts = { retry: "Try again" };
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  const same = (a, b) => JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));
   const sortKeys = (v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
-  const withTimeout = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
-  const use = (name) => (window.claude && typeof window.claude.use === "function" ? withTimeout(window.claude.use(name), LIVE_TIMEOUT_MS).catch(() => null) : Promise.resolve(null));
+  const keyOf = (tool, input) => `${tool} ${JSON.stringify(sortKeys(input || {}))}`;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const coded = (code, message) => Object.assign(new Error(message), { code });
+  const withTimeout = (promise, ms) => Promise.race([promise, sleep(ms).then(() => { throw coded("timeout", "No answer in time"); })]);
+  const use = (name) => (window.claude && typeof window.claude.use === "function" ? withTimeout(window.claude.use(name), USE_TIMEOUT_MS).catch(() => null) : Promise.resolve(null));
+  const isRateLimited = (error) => error?.code === "rate_limited" || /rate limit/i.test(String(error?.message || ""));
+  const isCancelled = (error) => error?.code === "cancelled" || /cancel/i.test(String(error?.message || ""));
+  const describe = (error) => (error?.code && error.code !== "tool_error" ? `${error.code}${error.message ? `: ${error.message}` : ""}` : String(error?.message || error));
 
   function el(tag, attrs = {}, children = []) {
     const node = document.createElement(tag);
@@ -19,8 +28,15 @@
     return node;
   }
 
-  function state(target, kind, message) {
-    target.replaceChildren(el("p", { class: kind === "error" ? "state error" : "state", role: kind === "error" ? "alert" : "status", text: message }));
+  function state(target, kind, message, { retry, height } = {}) {
+    const box = el("div", { class: `state ${kind}`, role: kind === "error" ? "alert" : "status" }, [el("p", { text: message })]);
+    if (kind === "loading") {
+      box.classList.add("skel");
+      box.setAttribute("aria-busy", "true");
+      if (height) box.style.minHeight = `${height}px`;
+    }
+    if (retry) box.append(el("button", { type: "button", text: texts.retry, onclick: retry }));
+    target.replaceChildren(box);
   }
 
   function tiles(target, items) {
@@ -43,11 +59,11 @@
   }
 
   function line(target, { labels, series, format }) {
-    target.replaceChildren();
+    if (target._observer) target._observer.disconnect();
     const fig = el("div", { class: "fig", role: "img", "aria-label": series.map((s) => `${s.name}: ${s.values.map(format).join(", ")}`).join("; ") });
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     fig.append(svg);
-    target.append(fig, el("div", { class: "legend" }, series.map((s) => {
+    target.replaceChildren(fig, el("div", { class: "legend" }, series.map((s) => {
       const key = el("i");
       key.style.background = s.color;
       return el("span", {}, [key, s.name]);
@@ -55,37 +71,41 @@
     const draw = () => {
       const W = svg.clientWidth, H = svg.clientHeight;
       if (!W || !H) return;
-      const narrow = W < 520, left = narrow ? 8 : 70, right = 16, top = 16, bottom = 28;
+      const narrow = W < 520, left = narrow ? 8 : 76, right = 16, top = 18, bottom = 28;
       const all = series.flatMap((s) => s.values);
-      const max = Math.max(1, ...all) * 1.1;
-      const x = (i) => left + (labels.length < 2 ? 0 : (i * (W - left - right)) / (labels.length - 1));
-      const y = (v) => top + (H - top - bottom) * (1 - v / max);
-      const ticks = [0, max / 2, (max / 1.1)].map((v) => Math.round(v));
+      const hi = Math.max(0, ...all), lo = Math.min(0, ...all);
+      const max = hi > 0 ? hi * 1.1 : 1, min = lo < 0 ? lo * 1.1 : 0;
+      const n = labels.length;
+      const x = (i) => (n < 2 ? (left + W - right) / 2 : left + (i * (W - left - right)) / (n - 1));
+      const y = (v) => top + ((H - top - bottom) * (max - v)) / (max - min);
+      const ticks = [...new Set([lo, 0, hi / 2, hi].map((v) => Math.round(v)))];
       let out = narrow ? "" : ticks.map((t) => `<line x1="${left}" x2="${W - right}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${left - 8}" y="${y(t) + 4}" text-anchor="end">${esc(format(t))}</text>`).join("");
-      out += labels.map((l, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 && narrow ? "start" : i === labels.length - 1 && narrow ? "end" : "middle"}">${esc(l)}</text>`).join("");
+      out += labels.map((l, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${n > 1 && narrow && i === 0 ? "start" : n > 1 && narrow && i === n - 1 ? "end" : "middle"}">${esc(l)}</text>`).join("");
       out += series.map((s) => `<polyline fill="none" stroke="${esc(s.color)}" stroke-width="${s.width || 2.5}" stroke-linejoin="round" points="${s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>` + s.values.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${esc(s.color)}"/>`).join("")).join("");
-      const last = series[0];
-      if (last && last.values.length) {
-        const i = last.values.length - 1;
-        out += `<text x="${x(i) - 6}" y="${y(last.values[i]) - 10}" text-anchor="end" style="fill:var(--ink);font-weight:600">${esc(format(last.values[i]))}</text>`;
+      const first = series[0];
+      if (first && first.values.length) {
+        const i = first.values.length - 1;
+        out += `<text x="${x(i) - 6}" y="${y(first.values[i]) - 10}" text-anchor="end" style="fill:var(--ink);font-weight:600">${esc(format(first.values[i]))}</text>`;
       }
       svg.innerHTML = out;
     };
-    const lineObserver = new ResizeObserver(draw);
-    lineObserver.observe(svg);
+    target._observer = new ResizeObserver(draw);
+    target._observer.observe(svg);
   }
 
-  function table(target, columns, rows, { stack = true, empty = "Nothing here." } = {}) {
-    if (!rows.length) return state(target, "empty", empty);
+  function table(target, columns, rows, { stack = true, empty = "Nothing here.", retry } = {}) {
+    if (!rows.length) return state(target, "empty", empty, { retry });
     const head = el("tr", {}, columns.map((c) => el("th", { class: c.num ? "num" : "", text: c.label })));
     const body = rows.map((r) => el("tr", {}, columns.map((c) => {
       const value = c.value(r);
-      const cell = el("td", { class: [c.num ? "num" : "", c.tone ? c.tone(r) : ""].join(" ").trim(), "data-l": c.label });
+      const cell = el("td", { class: [c.num ? "num" : "", c.wrap ? "wrap" : "", c.tone ? c.tone(r) : ""].join(" ").trim(), "data-l": c.label });
       if (value instanceof Node) cell.append(value);
       else cell.textContent = value ?? "";
       return cell;
     })));
-    target.replaceChildren(el("div", { class: stack ? "" : "scroll" }, el("table", { class: stack ? "stack" : "" }, [el("thead", {}, head), el("tbody", {}, body)])));
+    const node = el("table", { class: stack ? "stack" : "" }, [el("thead", {}, head), el("tbody", {}, body)]);
+    target.replaceChildren(stack ? node : el("div", { class: "scroll" }, node));
+    return node;
   }
 
   async function connect({ server, probe, demo }) {
@@ -93,10 +113,11 @@
     let reason = "no mcp capability in this view";
     if (mcp) {
       try {
-        await mcp.callTool(server, probe.tool, probe.input || {});
-        return liveSource(mcp, server);
+        const source = liveSource(mcp, server);
+        await withTimeout(source.read(probe.tool, probe.input || {}), PROBE_TIMEOUT_MS);
+        return source;
       } catch (error) {
-        reason = error?.code ? `${error.code}${error.message ? `: ${error.message}` : ""}` : String(error?.message || error);
+        reason = describe(error);
         console.warn("Live source unavailable, using demo data", error);
       }
     }
@@ -105,10 +126,14 @@
     return source;
   }
 
-  const GAP_MS = 400;
-  const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000];
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const isRateLimited = (error) => error?.code === "rate_limited" || /rate limit/i.test(String(error?.message || ""));
+  function deliver(handler, payload, error) {
+    try {
+      handler(payload, error || null);
+    } catch (thrown) {
+      console.error(thrown);
+      if (!error) try { handler(null, thrown); } catch (again) { console.error(again); }
+    }
+  }
 
   function liveSource(mcp, server) {
     const cache = new Map();
@@ -124,17 +149,20 @@
         }
       }
     };
-    const queued = (tool, input) => {
-      const run = queue.then(() => call(tool, input));
-      queue = run.catch(() => {}).then(() => sleep(GAP_MS));
+    const enqueue = (tool, input, stale) => {
+      const run = queue.then(() => {
+        if (stale && stale()) throw coded("stale", "Superseded");
+        return call(tool, input);
+      });
+      queue = run.then(() => sleep(GAP_MS), (error) => (error?.code === "stale" ? null : sleep(GAP_MS)));
       return run;
     };
-    const read = (tool, input) => {
-      const key = `${tool} ${JSON.stringify(sortKeys(input))}`;
+    const cached = (tool, input, stale) => {
+      const key = keyOf(tool, input);
       if (!cache.has(key)) {
-        const pending = queued(tool, input);
+        const pending = enqueue(tool, input, stale);
         cache.set(key, pending);
-        pending.catch(() => cache.delete(key));
+        pending.catch(() => { if (cache.get(key) === pending) cache.delete(key); });
       }
       return cache.get(key);
     };
@@ -143,18 +171,24 @@
       today: new Date(),
       watch(tool, input, handler) {
         const mine = generation;
-        read(tool, input).then(
-          (payload) => { if (mine === generation) handler(payload, null, null); },
-          (error) => { if (mine === generation) handler(null, error); },
+        const attempt = () => cached(tool, input, () => mine !== generation).then(
+          (payload) => { if (mine === generation) deliver(handler, payload); },
+          (error) => {
+            if (mine !== generation) return;
+            if (error?.code === "stale") return attempt();
+            deliver(handler, null, error);
+          },
         );
+        attempt();
       },
-      read,
+      read: (tool, input) => cached(tool, input),
       async act(tool, input) {
-        const result = await queued(tool, input);
+        const result = await enqueue(tool, input);
         cache.clear();
         return result;
       },
       unwatchAll() { generation++; },
+      refresh() { generation++; cache.clear(); },
     };
   }
 
@@ -163,8 +197,9 @@
     if (!response.ok) throw new Error(`Demo data: HTTP ${response.status}`);
     const data = await response.json();
     const find = (tool, input) => {
-      const call = data.calls.find((c) => c.tool === tool && same(c.input, input));
-      if (!call) throw new Error(`No demo data for ${tool}`);
+      const key = keyOf(tool, input);
+      const call = data.calls.find((c) => keyOf(c.tool, c.input) === key);
+      if (!call) throw coded("no_demo", `No demo data for ${tool}`);
       return structuredClone(call.result);
     };
     const [y, m, d] = data.generated_at.slice(0, 10).split("-").map(Number);
@@ -172,43 +207,59 @@
       mode: "demo",
       today: new Date(y, m - 1, d),
       watch(tool, input, handler) {
-        try { handler(find(tool, input), null, null); } catch (error) { handler(null, error); }
+        let payload;
+        try { payload = find(tool, input); } catch (error) { return deliver(handler, null, error); }
+        deliver(handler, payload);
       },
       async read(tool, input) { return find(tool, input); },
-      async act() { throw new Error("Actions are off in demo mode."); },
+      async act() { throw coded("demo", "Actions are off in demo mode."); },
       unwatchAll() {},
+      refresh() {},
     };
   }
 
   function chat(panel, { instructions, tools, intro, labels = {} }) {
-    const t = { title: "Ask Claude", placeholder: "Ask about your spending", question: "Question", ask: "Ask", thinking: "Thinking…", limited: "Too many questions right now. Try again in a minute.", failed: "No answer:", ...labels };
+    const t = { title: "Ask Claude", placeholder: "Ask about your spending", question: "Question", ask: "Ask", thinking: "Thinking…", limited: "Too many questions right now. Try again in a minute.", failed: "No answer:", unavailable: "Chat is not available in this view.", ...labels };
     const log = el("div", { class: "log", "aria-live": "polite" }, [el("p", { class: "note", text: intro })]);
-    const input = el("input", { type: "text", id: "chat-input", placeholder: t.placeholder, "aria-label": t.question });
+    const input = el("input", { type: "text", id: "chat-input", placeholder: t.placeholder, "aria-label": t.question, autocomplete: "off" });
     const send = el("button", { class: "primary", type: "submit", text: t.ask });
     const history = [];
+    const scroll = () => { log.scrollTop = log.scrollHeight; };
+    const hide = () => { panel.hidden = true; panel.parentElement.classList.add("nochat"); };
     let busy = false;
     const form = el("form", {
       onsubmit: async (e) => {
         e.preventDefault();
         const question = input.value.trim();
         if (!question || busy) return;
-        const sample = await use("sample");
-        if (!sample) { panel.hidden = true; panel.parentElement.classList.add("nochat"); return; }
-        busy = true; send.disabled = true; input.value = "";
-        log.append(el("div", { class: "msg me", text: question }));
-        const answer = el("div", { class: "msg", text: t.thinking });
-        log.append(answer);
-        history.push({ role: "user", content: history.length ? question : `${instructions}\n\n${question}` });
+        busy = true;
+        send.disabled = true;
         try {
-          const result = await sample(history, { cache: false, tools, onText: ({ text }) => { answer.textContent = text; } });
-          answer.textContent = result.text;
-          history.push({ role: "assistant", content: result.text });
-        } catch (error) {
-          history.pop();
-          if (error && error.code === "not_granted") { panel.hidden = true; panel.parentElement.classList.add("nochat"); }
-          answer.textContent = error && error.code === "rate_limited" ? t.limited : `${t.failed} ${error?.message || error}`;
+          const sample = await use("sample");
+          if (!sample) {
+            log.append(el("p", { class: "note", text: t.unavailable }));
+            return;
+          }
+          input.value = "";
+          log.append(el("div", { class: "msg me", text: question }));
+          const answer = el("div", { class: "msg", text: t.thinking });
+          log.append(answer);
+          scroll();
+          history.push({ role: "user", content: history.length ? question : `${instructions}\n\n${question}` });
+          try {
+            const result = await sample(history, { cache: false, tools, onText: ({ text }) => { answer.textContent = text; scroll(); } });
+            answer.textContent = result.text;
+            history.push({ role: "assistant", content: result.text });
+          } catch (error) {
+            history.pop();
+            input.value = question;
+            if (error?.code === "not_granted") return hide();
+            answer.textContent = error?.code === "rate_limited" ? t.limited : `${t.failed} ${error?.message || error}`;
+          }
         } finally {
-          busy = false; send.disabled = false; log.scrollTop = log.scrollHeight;
+          busy = false;
+          send.disabled = false;
+          scroll();
         }
       },
     }, [input, send]);
@@ -231,5 +282,5 @@
     show();
   }
 
-  window.Shell = { el, esc, state, tiles, bars, line, table, connect, chat, router, use };
+  window.Shell = { el, esc, state, tiles, bars, line, table, connect, chat, router, use, texts, isCancelled, describe };
 })();
