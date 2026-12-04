@@ -1,5 +1,6 @@
 import asyncio
 from datetime import date, timedelta
+from itertools import pairwise
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -71,11 +72,15 @@ def demo_requests(today: date) -> list[ToolRequest]:
         *[("get_spending_by_category", dict(span)) for span in ranges],
         *[("get_budget_status", {"month": month}) for month in months],
         *[("get_transactions", {**span, "limit": LIST_LIMIT}) for span in ranges],
-        ("compare_months", {"month_a": months[-2], "month_b": months[-1]}),
+        *[
+            ("compare_months", {"month_a": first, "month_b": second})
+            for first, second in pairwise(months)
+        ],
         ("get_uncategorized", {"limit": LIST_LIMIT}),
         ("list_categories", {}),
         ("list_proposed_rules", {}),
         ("get_sync_status", {}),
+        ("get_balances", {}),
     ]
 
 

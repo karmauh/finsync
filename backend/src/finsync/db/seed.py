@@ -2,6 +2,7 @@ from sqlmodel import Session, select
 
 from finsync.db.models import Category
 
+INCOME_CATEGORY = "Przychody"
 DEFAULT_CATEGORIES: tuple[tuple[str, str], ...] = (
     ("Jedzenie", "#4CAF50"),
     ("Restauracje", "#FF9800"),
@@ -15,7 +16,7 @@ DEFAULT_CATEGORIES: tuple[tuple[str, str], ...] = (
     ("Rozrywka", "#FFC107"),
     ("Zwierzęta", "#8BC34A"),
     ("Przelewy własne", "#607D8B"),
-    ("Przychody", "#009688"),
+    (INCOME_CATEGORY, "#009688"),
     ("Inne", "#9E9E9E"),
 )
 

@@ -56,15 +56,18 @@ def add_tx(
     counterparty: str | None = None,
     category: int | None = None,
     source: CategorySource | None = None,
+    amount: int = -1000,
+    internal: bool = False,
 ) -> int:
     transaction = Transaction(
         account_id=account_id,
         dedup_hash=f"{description}-{counterparty}",
         booking_date=date(2026, 11, 20),
-        amount_minor=-1000,
+        amount_minor=amount,
         currency="PLN",
         description=description,
         counterparty=counterparty,
+        is_internal_transfer=internal,
         category_id=category,
         category_source=source,
         raw_json="{}",
@@ -257,3 +260,101 @@ def test_transactions_without_matching_rule_do_not_stop_later_ones(session: Sess
             ("BIEDRONKA 2", food, CategorySource.RULE_MANUAL),
         ],
     )
+
+
+def test_incoming_payment_without_rule_becomes_income(session: Session) -> None:
+    income = category_id(session, "Przychody")
+    account = add_account(session)
+    add_tx(session, account, "WYNAGRODZENIE", amount=850000)
+    add_tx(session, account, "SKLEP", amount=-1000)
+    add_tx(session, account, "ZERO", amount=0)
+
+    result = apply_rules(session)
+
+    assert (result, categories(session)) == (
+        1,
+        [
+            ("WYNAGRODZENIE", income, CategorySource.RULE_MANUAL),
+            ("SKLEP", None, None),
+            ("ZERO", None, None),
+        ],
+    )
+
+
+def test_matching_rule_wins_over_income_for_refunds(session: Session) -> None:
+    shopping = category_id(session, "Zakupy")
+    account = add_account(session)
+    add_tx(session, account, "ZWROT ALLEGRO", amount=4999)
+    add_rule(session, "allegro", shopping)
+
+    apply_rules(session)
+
+    assert categories(session) == [("ZWROT ALLEGRO", shopping, CategorySource.RULE_MANUAL)]
+
+
+def test_transfer_between_own_accounts_is_not_income(session: Session) -> None:
+    account = add_account(session)
+    add_tx(session, account, "PRZELEW WLASNY", amount=50000, internal=True)
+
+    result = apply_rules(session)
+
+    assert (result, categories(session)) == (0, [("PRZELEW WLASNY", None, None)])
+
+
+def test_llm_and_manual_categories_of_incoming_payments_stay(session: Session) -> None:
+    other = category_id(session, "Inne")
+    account = add_account(session)
+    add_tx(session, account, "LLM", category=other, source=CategorySource.LLM, amount=100)
+    add_tx(session, account, "MANUAL", category=other, source=CategorySource.MANUAL, amount=100)
+
+    result = apply_rules(session)
+
+    assert (result, categories(session)) == (
+        0,
+        [("LLM", other, CategorySource.LLM), ("MANUAL", other, CategorySource.MANUAL)],
+    )
+
+
+def test_income_replaces_rule_category_that_no_longer_matches(session: Session) -> None:
+    income = category_id(session, "Przychody")
+    food = category_id(session, "Jedzenie")
+    account = add_account(session)
+    add_tx(session, account, "ZWROT", category=food, source=CategorySource.RULE_LEARNED, amount=500)
+
+    result = apply_rules(session)
+
+    assert (result, categories(session)) == (
+        1,
+        [("ZWROT", income, CategorySource.RULE_MANUAL)],
+    )
+
+
+def test_income_is_not_set_twice(session: Session) -> None:
+    account = add_account(session)
+    add_tx(session, account, "WYNAGRODZENIE", amount=850000)
+    apply_rules(session)
+
+    result = apply_rules(session)
+
+    assert result == 0
+
+
+def test_incoming_payment_stays_uncategorized_without_income_category(session: Session) -> None:
+    session.delete(session.exec(select(Category).where(Category.name == "Przychody")).one())
+    session.flush()
+    account = add_account(session)
+    add_tx(session, account, "WYNAGRODZENIE", amount=850000)
+
+    result = apply_rules(session)
+
+    assert (result, categories(session)) == (0, [("WYNAGRODZENIE", None, None)])
+
+
+def test_smallest_incoming_payment_is_income(session: Session) -> None:
+    income = category_id(session, "Przychody")
+    account = add_account(session)
+    add_tx(session, account, "ODSETKI", amount=1)
+
+    apply_rules(session)
+
+    assert categories(session) == [("ODSETKI", income, CategorySource.RULE_MANUAL)]

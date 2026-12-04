@@ -12,6 +12,7 @@ from finsync.clock import Clock
 from finsync.consents import ConsentReport, consent_report
 from finsync.db.models import (
     Account,
+    Balance,
     Category,
     CategorySource,
     MatchType,
@@ -432,6 +433,54 @@ def sync_overview(
     ]
     return SyncOverview(
         last_sync=last_sync, consent=consent_report(engine, clock), accesses=accesses
+    )
+
+
+@dataclass(frozen=True)
+class AccountBalance:
+    account_id: int
+    name: str
+    currency: str
+    amount_minor: int | None
+    as_of: date | None
+
+
+@dataclass(frozen=True)
+class BalanceTotal:
+    currency: str
+    amount_minor: int
+
+
+@dataclass(frozen=True)
+class BalanceOverview:
+    accounts: list[AccountBalance]
+    totals: list[BalanceTotal]
+
+
+def balances(session: Session) -> BalanceOverview:
+    accounts = session.exec(select(Account).order_by(col(Account.id))).all()
+    rows: list[AccountBalance] = []
+    totals: defaultdict[str, int] = defaultdict(int)
+    for account in accounts:
+        if (account_id := account.id) is None:
+            continue
+        latest = session.exec(
+            select(Balance)
+            .where(Balance.account_id == account_id)
+            .order_by(col(Balance.as_of).desc())
+        ).first()
+        if latest is None:
+            rows.append(AccountBalance(account_id, account.name, account.currency, None, None))
+            continue
+        rows.append(
+            AccountBalance(
+                account_id, account.name, latest.currency, latest.amount_minor, latest.as_of
+            )
+        )
+        totals[latest.currency] += latest.amount_minor
+    return BalanceOverview(
+        accounts=rows,
+        totals=[BalanceTotal(currency, totals[currency]) for currency in sorted(totals)],
     )
 
 

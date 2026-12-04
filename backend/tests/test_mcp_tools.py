@@ -10,6 +10,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from finsync.db.models import (
+    Balance,
     CategorySource,
     Consent,
     ConsentStatus,
@@ -137,6 +138,7 @@ def test_tools_declare_whether_they_change_data(server: MCPServer) -> None:
 
     assert result == {
         "compare_months": (True, False),
+        "get_balances": (True, False),
         "get_budget_status": (True, False),
         "get_spending_by_category": (True, False),
         "get_summary": (True, False),
@@ -157,6 +159,7 @@ def test_server_offers_all_finsync_tools(server: MCPServer) -> None:
         "finsync",
         [
             "compare_months",
+            "get_balances",
             "get_budget_status",
             "get_spending_by_category",
             "get_summary",
@@ -792,3 +795,45 @@ def test_get_sync_status_uses_warsaw_time_on_utc_system(engine: Engine, server: 
     result = call(server, "get_sync_status")
 
     assert outcome(result)[1]["last_sync"]["started_at"] == "2026-12-03T11:00:00+01:00"
+
+
+def test_get_balances_of_empty_database(server: MCPServer) -> None:
+    result = call(server, "get_balances")
+
+    assert outcome(result) == (False, {"accounts": [], "totals": []})
+
+
+def test_get_balances_formats_amounts_and_dates(engine: Engine, server: MCPServer) -> None:
+    def fill(session: Session) -> None:
+        main = add_account(session, "Main")
+        add_account(session, "New")
+        euro = add_account(session, "Euro", currency="EUR")
+        for account, amount, currency in ((main, 123456, "PLN"), (euro, -2005, "EUR")):
+            session.add(
+                Balance(
+                    account_id=account,
+                    amount_minor=amount,
+                    currency=currency,
+                    as_of=date(2026, 12, 2),
+                    created_at=CREATED,
+                )
+            )
+
+    seed(engine, fill)
+
+    result = call(server, "get_balances")
+
+    assert outcome(result) == (
+        False,
+        {
+            "accounts": [
+                {"account_id": 1, "name": "Main", "balance": "1234.56 PLN", "as_of": "2026-12-02"},
+                {"account_id": 2, "name": "New", "balance": None, "as_of": None},
+                {"account_id": 3, "name": "Euro", "balance": "-20.05 EUR", "as_of": "2026-12-02"},
+            ],
+            "totals": [
+                {"currency": "EUR", "balance": "-20.05 EUR"},
+                {"currency": "PLN", "balance": "1234.56 PLN"},
+            ],
+        },
+    )

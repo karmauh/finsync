@@ -213,7 +213,7 @@ def test_sync_categorizes_new_transactions_with_rules(
         0,
         f"****1234 PLN: fetched 2, new 2\nBackup: {backup}\n",
         [
-            ("Przelew od Jana", None, None),
+            ("Przelew od Jana", category_id(engine, "Przychody"), CategorySource.RULE_MANUAL),
             ("ŻABKA Z1234 WARSZAWA", category_id(engine, "Jedzenie"), CategorySource.RULE_MANUAL),
         ],
     )

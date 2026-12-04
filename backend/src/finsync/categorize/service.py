@@ -15,6 +15,7 @@ from finsync.db.models import (
     RuleStatus,
     Transaction,
 )
+from finsync.db.seed import INCOME_CATEGORY
 from finsync.reports.queries import UnknownCategoryError
 
 RULE_SOURCES = (CategorySource.RULE_MANUAL, CategorySource.RULE_LEARNED)
@@ -22,6 +23,7 @@ RULE_SOURCES = (CategorySource.RULE_MANUAL, CategorySource.RULE_LEARNED)
 
 def apply_rules(session: Session, transaction_ids: Collection[int] | None = None) -> int:
     rules = session.exec(select(Rule).where(Rule.status == RuleStatus.ACTIVE)).all()
+    income_id = session.exec(select(Category.id).where(Category.name == INCOME_CATEGORY)).first()
     statement = select(Transaction).where(
         col(Transaction.category_source).is_distinct_from(CategorySource.MANUAL)
     )
@@ -33,6 +35,13 @@ def apply_rules(session: Session, transaction_ids: Collection[int] | None = None
         target: tuple[int | None, CategorySource | None]
         if rule is not None:
             target = (rule.category_id, _category_source(rule))
+        elif (
+            income_id is not None
+            and transaction.amount_minor > 0
+            and not transaction.is_internal_transfer
+            and transaction.category_source != CategorySource.LLM
+        ):
+            target = (income_id, CategorySource.RULE_MANUAL)
         elif transaction.category_source in RULE_SOURCES:
             target = (None, None)
         else:

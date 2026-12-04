@@ -51,11 +51,16 @@ DECEMBER_REQUESTS: list[tuple[str, dict[str, Any]]] = [
     ("get_transactions", {**RANGES[3], "limit": 500}),
     ("get_transactions", {**RANGES[4], "limit": 500}),
     ("get_transactions", {**RANGES[5], "limit": 500}),
+    ("compare_months", {"month_a": "2026-07", "month_b": "2026-08"}),
+    ("compare_months", {"month_a": "2026-08", "month_b": "2026-09"}),
+    ("compare_months", {"month_a": "2026-09", "month_b": "2026-10"}),
+    ("compare_months", {"month_a": "2026-10", "month_b": "2026-11"}),
     ("compare_months", {"month_a": "2026-11", "month_b": "2026-12"}),
     ("get_uncategorized", {"limit": 500}),
     ("list_categories", {}),
     ("list_proposed_rules", {}),
     ("get_sync_status", {}),
+    ("get_balances", {}),
 ]
 
 
@@ -165,6 +170,25 @@ def test_demo_snapshot_has_budgets_rules_and_consent(engine: Engine) -> None:
     )
 
 
+def test_demo_snapshot_has_balance_of_each_account_as_of_today(engine: Engine) -> None:
+    clock = FixedClock(NOW)
+    build_demo_database(engine, clock)
+
+    result = demo_snapshot(engine, clock)
+
+    balances = last_result(result, "get_balances")
+    assert (
+        [
+            (item["name"], item["as_of"], item["balance"].split()[-1])
+            for item in balances.get("accounts", [])
+        ],
+        [total["currency"] for total in balances.get("totals", [])],
+    ) == (
+        [("Konto osobiste", "2026-12-03", "PLN"), ("Konto walutowe EUR", "2026-12-03", "EUR")],
+        ["EUR", "PLN"],
+    )
+
+
 def test_demo_snapshot_has_pln_totals_for_every_month(engine: Engine) -> None:
     clock = FixedClock(NOW)
     build_demo_database(engine, clock)
@@ -183,7 +207,7 @@ def test_demo_snapshot_contains_no_account_or_card_numbers(engine: Engine) -> No
 
     result = demo_snapshot(engine, clock)
 
-    assert (len(result.get("calls", [])), SENSITIVE.findall(json.dumps(result))) == (29, [])
+    assert (len(result.get("calls", [])), SENSITIVE.findall(json.dumps(result))) == (34, [])
 
 
 def test_dashboard_demo_command_writes_snapshot_without_touching_database(
@@ -201,4 +225,4 @@ def test_dashboard_demo_command_writes_snapshot_without_touching_database(
         result.stdout,
         [(call["tool"], call["input"]) for call in written.get("calls", [])],
         db_path.exists(),
-    ) == (0, f"Demo data: {output} (29 calls)\n", DECEMBER_REQUESTS, False)
+    ) == (0, f"Demo data: {output} (34 calls)\n", DECEMBER_REQUESTS, False)

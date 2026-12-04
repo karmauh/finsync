@@ -24,6 +24,7 @@
   <main>
     <section id="view-overview" class="view">
       <div class="lede"><h1 id="headline">Wczytuję miesiąc…</h1><p id="subline"></p></div>
+      <div id="balance" class="balance"></div>
       <div id="tiles"></div>
       <div class="sec"><h2>Wydatki i wpływy w ostatnich 6 miesiącach</h2><div id="trend"></div><p class="note">Tylko PLN. Bieżący miesiąc jeszcze trwa.</p></div>
       <div class="sec"><h2>Na co poszły pieniądze</h2><div id="categories"></div><p id="other" class="note"></p></div>
@@ -72,7 +73,7 @@
     { id: "budgets", label: "Budżety" },
     { id: "sync", label: "Synchronizacja" },
   ];
-  const HEIGHTS = { tiles: 96, trend: 300, categories: 220, compare: 220, tx: 320, unc: 320, rules: 140, budgets: 180, sync: 96, accesses: 110 };
+  const HEIGHTS = { balance: 96, tiles: 96, trend: 300, categories: 220, compare: 220, tx: 320, unc: 320, rules: 140, budgets: 180, sync: 96, accesses: 110 };
   const $ = (id) => document.getElementById(id);
   const L = "pl-PL";
   const touch = matchMedia("(pointer: coarse)").matches;
@@ -96,6 +97,19 @@
   const skeleton = (...ids) => { for (const id of ids) state($(id), "loading", "Wczytuję…", { height: HEIGHTS[id] }); };
   let optionsHtml = "";
   let trendKey = "";
+
+  function renderBalance(data, error) {
+    if (error) return state($("balance"), "error", `Nie udało się wczytać salda: ${errText(error)}`, { retry: again("overview") });
+    if (!data.totals.length) return state($("balance"), "empty", "Brak salda. Pojawi się po pierwszej synchronizacji.");
+    tiles($("balance"), [...data.totals].sort((a, b) => (b.currency === "PLN") - (a.currency === "PLN")).map((t) => {
+      const accounts = data.accounts.filter((a) => a.balance && money(a.balance).c === t.currency);
+      const dates = accounts.map((a) => a.as_of).sort();
+      const when = dates.length ? `stan z ${dateText(dates[0]).replace(/ \d{4}$/, "")}` : "";
+      const who = accounts.length === 1 ? accounts[0].name : `${accounts.length} ${accounts.length < 5 ? "konta" : "kont"}`;
+      const value = money(t.balance).v;
+      return { label: data.totals.length === 1 ? "Saldo kont" : `Saldo ${t.currency}`, value: fmt(value, t.currency), tone: value < 0 ? "neg" : "", note: [who, when].filter(Boolean).join(" · ") };
+    }));
+  }
 
   function renderOverview() {
     const m = S.month, prev = prevMonth(m);
@@ -465,6 +479,7 @@
       else if (S.months.includes(x)) state($("trend"), "error", `Nie udało się wczytać trendu: ${errText(e)}`, { retry });
     });
     if (tab === "overview") {
+      src.watch("get_balances", {}, renderBalance);
       if (!S.summaries[m]) summary(m);
       src.watch("get_spending_by_category", range(m), renderCategories);
       src.watch("compare_months", { month_a: prevMonth(m), month_b: m }, renderCompare);

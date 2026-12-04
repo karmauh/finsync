@@ -230,6 +230,32 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             ],
         }
 
+    @server.tool(annotations=READS)
+    def get_balances() -> dict[str, Any]:
+        """Latest known balance of each bank account and the total per currency."""
+        with open_session() as session:
+            overview = queries.balances(session)
+        return {
+            "accounts": [
+                {
+                    "account_id": item.account_id,
+                    "name": item.name,
+                    "balance": None
+                    if item.amount_minor is None
+                    else format_money(item.amount_minor, item.currency),
+                    "as_of": None if item.as_of is None else item.as_of.isoformat(),
+                }
+                for item in overview.accounts
+            ],
+            "totals": [
+                {
+                    "currency": total.currency,
+                    "balance": format_money(total.amount_minor, total.currency),
+                }
+                for total in overview.totals
+            ],
+        }
+
     return server
 
 
