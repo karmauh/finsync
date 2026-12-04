@@ -5,6 +5,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 from sqlalchemy import Engine
 from sqlmodel import Session
 
@@ -14,6 +15,9 @@ from finsync.clock import LOCAL_TIMEZONE, Clock
 from finsync.reports import queries
 from finsync.reports.anonymize import anonymize
 from finsync.reports.formatting import format_money
+
+READS = ToolAnnotations(read_only_hint=True, destructive_hint=False)
+CHANGES = ToolAnnotations(read_only_hint=False, destructive_hint=False)
 
 SERVER_NAME = "finsync"
 INSTRUCTIONS = (
@@ -45,7 +49,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
         except DOMAIN_ERRORS as error:
             raise ToolError(str(error)) from error
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def get_summary(month: str) -> dict[str, Any]:
         """Income, expenses and net result of a month (YYYY-MM), without transfers between own
         accounts, with the top spending categories."""
@@ -65,7 +69,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             "top_categories": [_spending(item) for item in summary.top_categories],
         }
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def get_spending_by_category(date_from: date, date_to: date) -> dict[str, Any]:
         """Spending per category between two dates, both inclusive."""
         with open_session() as session:
@@ -76,7 +80,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             "categories": [_spending(item) for item in spending],
         }
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def compare_months(month_a: str, month_b: str) -> dict[str, Any]:
         """Spending per category in two months (YYYY-MM) and the change from month_a to
         month_b."""
@@ -97,7 +101,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             ],
         }
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def get_transactions(
         date_from: date,
         date_to: date,
@@ -111,7 +115,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             views = queries.find_transactions(session, date_from, date_to, category, query, limit)
         return {"transactions": [_transaction(view) for view in views]}
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def get_uncategorized(limit: int = queries.DEFAULT_LIMIT) -> dict[str, Any]:
         """Transactions without a category, newest first, excluding transfers between own
         accounts. Limit 1-500."""
@@ -119,7 +123,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             views = queries.uncategorized_transactions(session, limit)
         return {"transactions": [_transaction(view) for view in views]}
 
-    @server.tool()
+    @server.tool(annotations=CHANGES)
     def set_category(
         transaction_id: int, category: int, create_rule: bool = False
     ) -> dict[str, Any]:
@@ -135,14 +139,14 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             "updated": change.updated,
         }
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def list_categories() -> dict[str, Any]:
         """All categories with their ids."""
         with open_session() as session:
             categories = queries.list_categories(session)
         return {"categories": [{"id": item.id, "name": item.name} for item in categories]}
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def list_proposed_rules() -> dict[str, Any]:
         """Categorization rules proposed by the LLM that wait for review."""
         with open_session() as session:
@@ -161,7 +165,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             ]
         }
 
-    @server.tool()
+    @server.tool(annotations=CHANGES)
     def review_rule(rule_id: int, approve: bool) -> dict[str, Any]:
         """Approve a proposed rule or reject a proposed or active rule, then apply rules."""
         with open_session() as session:
@@ -169,7 +173,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             session.commit()
         return {"rule_id": review.rule_id, "status": review.status.value, "updated": review.updated}
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def get_budget_status(month: str) -> dict[str, Any]:
         """Spending in PLN against the monthly budget of each category that has one."""
         with open_session() as session:
@@ -189,7 +193,7 @@ def build_server(engine: Engine, clock: Clock) -> MCPServer:
             ],
         }
 
-    @server.tool()
+    @server.tool(annotations=READS)
     def get_sync_status() -> dict[str, Any]:
         """Last bank sync, validity of the bank consent and bank accesses used today."""
         overview = queries.sync_overview(engine, clock)

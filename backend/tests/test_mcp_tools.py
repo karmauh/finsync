@@ -24,7 +24,7 @@ from finsync.db.models import (
 )
 from finsync.mcp.server import build_server
 from tests.fakes import FixedClock
-from tests.mcp_client import call, outcome, server_instructions, text, tool_names
+from tests.mcp_client import call, outcome, server_instructions, text, tool_hints, tool_names
 from tests.query_data import add_account, add_tx, set_budget
 
 NOW = datetime(2026, 12, 3, 12, 0, tzinfo=UTC)
@@ -130,6 +130,24 @@ def sensitive_data(session: Session) -> None:
             error=f"Account {ACCOUNT_NUMBER} failed",
         )
     )
+
+
+def test_tools_declare_whether_they_change_data(server: MCPServer) -> None:
+    result = tool_hints(server)
+
+    assert result == {
+        "compare_months": (True, False),
+        "get_budget_status": (True, False),
+        "get_spending_by_category": (True, False),
+        "get_summary": (True, False),
+        "get_sync_status": (True, False),
+        "get_transactions": (True, False),
+        "get_uncategorized": (True, False),
+        "list_categories": (True, False),
+        "list_proposed_rules": (True, False),
+        "review_rule": (False, False),
+        "set_category": (False, False),
+    }
 
 
 def test_server_offers_all_finsync_tools(server: MCPServer) -> None:

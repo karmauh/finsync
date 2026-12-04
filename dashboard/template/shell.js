@@ -90,41 +90,71 @@
 
   async function connect({ server, probe, demo }) {
     const mcp = await use("mcp");
+    let reason = "no mcp capability in this view";
     if (mcp) {
       try {
-        await withTimeout(mcp.callTool(server, probe.tool, probe.input || {}), LIVE_TIMEOUT_MS);
+        await mcp.callTool(server, probe.tool, probe.input || {});
         return liveSource(mcp, server);
       } catch (error) {
+        reason = error?.code ? `${error.code}${error.message ? `: ${error.message}` : ""}` : String(error?.message || error);
         console.warn("Live source unavailable, using demo data", error);
       }
     }
-    return demoSource(demo);
+    const source = await demoSource(demo);
+    source.reason = reason;
+    return source;
   }
 
+  const GAP_MS = 400;
+  const RETRY_DELAYS_MS = [2000, 4000, 8000, 16000];
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const isRateLimited = (error) => error?.code === "rate_limited" || /rate limit/i.test(String(error?.message || ""));
+
   function liveSource(mcp, server) {
-    const watches = [];
+    const cache = new Map();
+    let queue = Promise.resolve();
+    let generation = 0;
+    const call = async (tool, input) => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return (await mcp.callTool(server, tool, input)).payload;
+        } catch (error) {
+          if (!isRateLimited(error) || attempt >= RETRY_DELAYS_MS.length) throw error;
+          await sleep(RETRY_DELAYS_MS[attempt]);
+        }
+      }
+    };
+    const queued = (tool, input) => {
+      const run = queue.then(() => call(tool, input));
+      queue = run.catch(() => {}).then(() => sleep(GAP_MS));
+      return run;
+    };
+    const read = (tool, input) => {
+      const key = `${tool} ${JSON.stringify(sortKeys(input))}`;
+      if (!cache.has(key)) {
+        const pending = queued(tool, input);
+        cache.set(key, pending);
+        pending.catch(() => cache.delete(key));
+      }
+      return cache.get(key);
+    };
     return {
       mode: "live",
       today: new Date(),
       watch(tool, input, handler) {
-        const stop = mcp.watchTool(server, tool, input, (event) => {
-          if (event.type === "data") handler(event.result.payload, null, event.result.cache);
-          else if (event.type === "error") handler(null, event.error || new Error("Tool error"));
-        });
-        watches.push(stop);
+        const mine = generation;
+        read(tool, input).then(
+          (payload) => { if (mine === generation) handler(payload, null, null); },
+          (error) => { if (mine === generation) handler(null, error); },
+        );
       },
-      async read(tool, input) {
-        return (await mcp.callTool(server, tool, input)).payload;
-      },
+      read,
       async act(tool, input) {
-        return (await mcp.callTool(server, tool, input)).payload;
+        const result = await queued(tool, input);
+        cache.clear();
+        return result;
       },
-      unwatchAll() {
-        for (const stop of watches.splice(0)) {
-          if (typeof stop === "function") stop();
-          else if (stop && typeof stop.unsubscribe === "function") stop.unsubscribe();
-        }
-      },
+      unwatchAll() { generation++; },
     };
   }
 
@@ -150,10 +180,11 @@
     };
   }
 
-  function chat(panel, { instructions, tools, intro }) {
+  function chat(panel, { instructions, tools, intro, labels = {} }) {
+    const t = { title: "Ask Claude", placeholder: "Ask about your spending", question: "Question", ask: "Ask", thinking: "Thinking…", limited: "Too many questions right now. Try again in a minute.", failed: "No answer:", ...labels };
     const log = el("div", { class: "log", "aria-live": "polite" }, [el("p", { class: "note", text: intro })]);
-    const input = el("input", { type: "text", id: "chat-input", placeholder: "Ask about your spending", "aria-label": "Question" });
-    const send = el("button", { class: "primary", type: "submit", text: "Ask" });
+    const input = el("input", { type: "text", id: "chat-input", placeholder: t.placeholder, "aria-label": t.question });
+    const send = el("button", { class: "primary", type: "submit", text: t.ask });
     const history = [];
     let busy = false;
     const form = el("form", {
@@ -165,7 +196,7 @@
         if (!sample) { panel.hidden = true; panel.parentElement.classList.add("nochat"); return; }
         busy = true; send.disabled = true; input.value = "";
         log.append(el("div", { class: "msg me", text: question }));
-        const answer = el("div", { class: "msg", text: "Thinking…" });
+        const answer = el("div", { class: "msg", text: t.thinking });
         log.append(answer);
         history.push({ role: "user", content: history.length ? question : `${instructions}\n\n${question}` });
         try {
@@ -175,13 +206,13 @@
         } catch (error) {
           history.pop();
           if (error && error.code === "not_granted") { panel.hidden = true; panel.parentElement.classList.add("nochat"); }
-          answer.textContent = error && error.code === "rate_limited" ? "Too many questions right now. Try again in a minute." : `No answer: ${error?.message || error}`;
+          answer.textContent = error && error.code === "rate_limited" ? t.limited : `${t.failed} ${error?.message || error}`;
         } finally {
           busy = false; send.disabled = false; log.scrollTop = log.scrollHeight;
         }
       },
     }, [input, send]);
-    panel.replaceChildren(el("h3", { text: "Ask Claude" }), log, form);
+    panel.replaceChildren(el("h3", { text: t.title }), log, form);
   }
 
   function router(tabs, onShow) {

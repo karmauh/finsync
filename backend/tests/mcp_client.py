@@ -24,6 +24,21 @@ def tool_names(server: MCPServer) -> list[str]:
     return asyncio.run(run())
 
 
+def tool_hints(server: MCPServer) -> dict[str, tuple[bool | None, bool | None]]:
+    async def run() -> dict[str, tuple[bool | None, bool | None]]:
+        async with Client(server) as client:
+            listing = await client.list_tools()
+            return {
+                tool.name: (
+                    tool.annotations.read_only_hint if tool.annotations else None,
+                    tool.annotations.destructive_hint if tool.annotations else None,
+                )
+                for tool in listing.tools
+            }
+
+    return asyncio.run(run())
+
+
 def text(result: CallToolResult) -> str:
     return "".join(item.text for item in result.content if isinstance(item, TextContent))
 

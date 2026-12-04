@@ -53,8 +53,9 @@ The source has the same methods in both modes:
 - `Shell.line(target, {labels, series: [{name, color, values, width}], format})`: SVG redrawn by `ResizeObserver`.
 - `Shell.table(target, columns, rows, {stack, empty})`: columns are `{label, value(row), num, tone(row)}`.
 - `Shell.router(tabs, onShow)`: hash routing.
-- `Shell.chat(panel, {intro, instructions, tools})`: chat through the `sample` capability,
-  with `tools` as page functions; hidden when sampling is not granted.
+- `Shell.chat(panel, {intro, instructions, tools, labels})`: chat through the `sample` capability,
+  with `tools` as page functions; hidden when sampling is not granted. `labels` overrides the English
+  texts (`title`, `placeholder`, `question`, `ask`, `thinking`, `limited`, `failed`).
 - `Shell.use(name)`: `claude.use` with a 10 second limit, `null` outside Claude.
 
 ## A new dashboard

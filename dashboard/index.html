@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,43 +13,44 @@
 <body>
 <header class="top">
   <span class="brand">finsync</span>
-  <label class="row"><span class="note">Month</span><select id="month" aria-label="Month"></select></label>
-  <span id="source" class="badge">Connecting…</span>
-  <button id="install" type="button" hidden>Install as app</button>
+  <label class="row"><span class="note">Miesiąc</span><select id="month" aria-label="Miesiąc"></select></label>
+  <span id="source" class="badge">Łączenie…</span>
+  <button id="go-live" class="primary" type="button" hidden>Wczytaj prawdziwe dane</button>
+  <button id="install" type="button" hidden>Zainstaluj jako aplikację</button>
 </header>
-<nav class="tabs" aria-label="Sections"></nav>
+<nav class="tabs" aria-label="Sekcje"></nav>
 <div class="frame">
   <main>
     <section id="view-overview" class="view">
-      <div class="lede"><h1 id="headline">Loading your month…</h1><p id="subline"></p></div>
+      <div class="lede"><h1 id="headline">Wczytuję miesiąc…</h1><p id="subline"></p></div>
       <div id="tiles"></div>
-      <div class="sec"><h2>Six months of spending and income</h2><div id="trend"></div><p class="note">PLN only. The current month is still in progress.</p></div>
-      <div class="sec"><h2>Where the money went</h2><div id="categories"></div><p id="other" class="note"></p></div>
-      <div class="sec"><h2 id="compare-title">Change from last month</h2><div id="compare"></div></div>
+      <div class="sec"><h2>Wydatki i wpływy w ostatnich 6 miesiącach</h2><div id="trend"></div><p class="note">Tylko PLN. Bieżący miesiąc jeszcze trwa.</p></div>
+      <div class="sec"><h2>Na co poszły pieniądze</h2><div id="categories"></div><p id="other" class="note"></p></div>
+      <div class="sec"><h2 id="compare-title">Zmiana wobec poprzedniego miesiąca</h2><div id="compare"></div></div>
     </section>
     <section id="view-transactions" class="view" hidden>
-      <div class="lede"><h1>Transactions</h1><p id="tx-count"></p></div>
-      <div class="row"><input id="tx-search" type="search" placeholder="Search description or counterparty" aria-label="Search"><select id="tx-category" aria-label="Category"></select></div>
+      <div class="lede"><h1>Transakcje</h1><p id="tx-count"></p></div>
+      <div class="row"><input id="tx-search" type="search" placeholder="Szukaj w opisie lub kontrahencie" aria-label="Szukaj"><select id="tx-category" aria-label="Kategoria"></select></div>
       <div id="tx"></div>
     </section>
     <section id="view-uncategorized" class="view" hidden>
-      <div class="lede"><h1 id="unc-title">To categorize</h1><p>Pick a category and save. Tick “rule” to sort the same counterparty automatically from now on.</p><p id="unc-demo" class="note" hidden>Demo mode: saving is off. In the Claude app with finsync connected, changes go straight to your database.</p></div>
+      <div class="lede"><h1 id="unc-title">Do przypisania</h1><p>Wybierz kategorie dla wielu transakcji naraz i zapisz je jednym przyciskiem. Zaznacz „reguła”, żeby ten sam kontrahent trafiał do kategorii automatycznie.</p><p id="unc-demo" class="note" hidden>Tryb demo: zapisywanie jest wyłączone. W aplikacji Claude z podłączonym finsync zmiany trafiają prosto do Twojej bazy.</p></div>
       <p id="unc-status" class="note" role="status"></p>
       <div id="unc"></div>
     </section>
     <section id="view-rules" class="view" hidden>
-      <div class="lede"><h1>Proposed rules</h1><p>Rules learned from your manual choices. Approve one to apply it to every matching transaction.</p><p id="rules-demo" class="note" hidden>Demo mode: approving and rejecting are off.</p></div>
+      <div class="lede"><h1>Proponowane reguły</h1><p>Reguły wyuczone z Twoich ręcznych wyborów. Zatwierdzona reguła obejmie każdą pasującą transakcję.</p><p id="rules-demo" class="note" hidden>Tryb demo: zatwierdzanie i odrzucanie są wyłączone.</p></div>
       <p id="rules-status" class="note" role="status"></p>
       <div id="rules"></div>
     </section>
     <section id="view-budgets" class="view" hidden>
-      <div class="lede"><h1 id="budget-title">Budgets</h1><p>Bars show spending in PLN; the black tick is the monthly budget.</p></div>
+      <div class="lede"><h1 id="budget-title">Budżety</h1><p>Paski pokazują wydatki w PLN, a pionowa kreska miesięczny budżet.</p></div>
       <div id="budgets"></div>
     </section>
     <section id="view-sync" class="view" hidden>
-      <div class="lede"><h1 id="sync-title">Bank connection</h1><p id="sync-sub"></p></div>
+      <div class="lede"><h1 id="sync-title">Połączenie z bankiem</h1><p id="sync-sub"></p></div>
       <div id="sync"></div>
-      <div class="sec"><h2>Daily bank accesses</h2><div id="accesses"></div><p class="note">Banks allow four automatic downloads per account a day.</p></div>
+      <div class="sec"><h2>Dzienne dostępy do banku</h2><div id="accesses"></div><p class="note">Bank pozwala na cztery automatyczne pobrania na konto dziennie.</p></div>
     </section>
   </main>
   <aside id="chat" class="chat"></aside>
@@ -60,15 +61,16 @@
   const { el, state, tiles, bars, line, table } = Shell;
   const SERVER = "host:finsync";
   const TABS = [
-    { id: "overview", label: "Overview" },
-    { id: "transactions", label: "Transactions" },
-    { id: "uncategorized", label: "To categorize" },
-    { id: "rules", label: "Rules" },
-    { id: "budgets", label: "Budgets" },
-    { id: "sync", label: "Sync" },
+    { id: "overview", label: "Przegląd" },
+    { id: "transactions", label: "Transakcje" },
+    { id: "uncategorized", label: "Do przypisania" },
+    { id: "rules", label: "Reguły" },
+    { id: "budgets", label: "Budżety" },
+    { id: "sync", label: "Synchronizacja" },
   ];
   const $ = (id) => document.getElementById(id);
-  const L = "en-GB";
+  const L = "pl-PL";
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const pad = (n) => String(n).padStart(2, "0");
   const money = (s) => { const [v, c] = String(s).split(" "); return { v: Number(v), c }; };
   const fmt = (v, c = "PLN") => new Intl.NumberFormat(L, { style: "currency", currency: c, maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 }).format(v);
@@ -80,7 +82,7 @@
   const pln = (rows, key = "spent") => rows.filter((r) => money(r[key]).c === "PLN");
   const dateText = (iso) => { const [y, m, d] = iso.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(L, { day: "numeric", month: "short", year: "numeric" }); };
   const timeText = (iso) => new Date(iso).toLocaleString(L, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-  const S = { src: null, months: [], month: "", summaries: {}, categories: [], uncategorized: [], tx: [], sync: null };
+  const S = { tab: "overview", src: null, months: [], month: "", summaries: {}, categories: [], uncategorized: [], tx: [], sync: null };
 
   function renderOverview() {
     const m = S.month, i = S.months.indexOf(m), prev = S.months[i - 1];
@@ -90,20 +92,20 @@
     const spent = total(cur, "expenses"), income = total(cur, "income"), net = total(cur, "net"), was = total(before, "expenses");
     const inProgress = m === monthKey(S.src.today);
     const change = was ? Math.round(((spent - was) / was) * 100) : null;
-    $("headline").textContent = `${monthName(m)}${inProgress ? " so far" : ""}: ${fmt(spent)} spent` + (change === null ? "" : `, ${Math.abs(change)}% ${change < 0 ? "less" : "more"} than ${monthName(prev, true)}`);
-    $("subline").textContent = inProgress ? `Day ${S.src.today.getDate()} of the month. Totals cover your PLN accounts; other currencies are listed below the categories.` : "Totals cover your PLN accounts; other currencies are listed below the categories.";
+    $("headline").textContent = `${cap(monthName(m))}${inProgress ? " do dziś" : ""}: wydano ${fmt(spent)}` + (change === null ? "" : `, o ${Math.abs(change)}% ${change < 0 ? "mniej" : "więcej"} niż miesiąc wcześniej`);
+    $("subline").textContent = (!S.src.reason ? "" : String(S.src.reason).startsWith("cancelled") ? "Pokazuję dane demo. Kliknij „Wczytaj prawdziwe dane”, żeby zobaczyć swoje. " : `Prawdziwe dane niedostępne (${S.src.reason}). `) + (inProgress ? `${S.src.today.getDate()}. dzień miesiąca. ` : "") + "Sumy obejmują konta w PLN, inne waluty są wypisane pod kategoriami.";
     tiles($("tiles"), [
-      { label: "Spent", value: fmt(spent), note: before ? `${fmt(was)} in ${monthName(prev, true)}` : "" },
-      { label: "Income", value: fmt(income), note: before ? `${fmt(total(before, "income"))} in ${monthName(prev, true)}` : "" },
-      { label: "Net", value: fmt(net), tone: net < 0 ? "neg" : "pos", note: "income minus spending" },
-      { label: "To categorize", value: String(S.uncategorized.length), note: "transactions without a category" },
+      { label: "Wydano", value: fmt(spent), note: before ? `${monthName(prev, true)}: ${fmt(was)}` : "" },
+      { label: "Wpływy", value: fmt(income), note: before ? `${monthName(prev, true)}: ${fmt(total(before, "income"))}` : "" },
+      { label: "Bilans", value: fmt(net), tone: net < 0 ? "neg" : "pos", note: "wpływy minus wydatki" },
+      { label: "Do przypisania", value: String(S.uncategorized.length), note: "transakcji bez kategorii" },
     ]);
     if (S.months.every((x) => S.summaries[x])) {
       line($("trend"), {
         labels: S.months.map((x) => monthName(x, true)),
         series: [
-          { name: "Spent", color: "var(--accent)", values: S.months.map((x) => total(S.summaries[x], "expenses")), width: 3 },
-          { name: "Income", color: "var(--muted)", values: S.months.map((x) => total(S.summaries[x], "income")), width: 1.5 },
+          { name: "Wydatki", color: "var(--accent)", values: S.months.map((x) => total(S.summaries[x], "expenses")), width: 3 },
+          { name: "Wpływy", color: "var(--muted)", values: S.months.map((x) => total(S.summaries[x], "income")), width: 1.5 },
         ],
         format: (v) => fmt(v),
       });
@@ -111,24 +113,24 @@
   }
 
   function renderCategories(data, error) {
-    if (error) return state($("categories"), "error", `Could not load categories: ${error.message || error}`);
-    const rows = pln(data.categories).map((r) => ({ label: r.category || "Uncategorized", value: money(r.spent).v, text: fmtExact(r.spent) })).sort((a, b) => b.value - a.value);
-    if (!rows.length) state($("categories"), "empty", "No spending this month yet.");
+    if (error) return state($("categories"), "error", `Nie udało się wczytać kategorii: ${error.message || error}`);
+    const rows = pln(data.categories).map((r) => ({ label: r.category || "Bez kategorii", value: money(r.spent).v, text: fmtExact(r.spent) })).sort((a, b) => b.value - a.value);
+    if (!rows.length) state($("categories"), "empty", "Brak wydatków w tym miesiącu.");
     else bars($("categories"), rows);
-    const other = data.categories.filter((r) => money(r.spent).c !== "PLN").map((r) => `${r.category || "Uncategorized"} ${fmtExact(r.spent)}`);
-    $("other").textContent = other.length ? `Other currencies: ${other.join(", ")}.` : "";
+    const other = data.categories.filter((r) => money(r.spent).c !== "PLN").map((r) => `${r.category || "Bez kategorii"} ${fmtExact(r.spent)}`);
+    $("other").textContent = other.length ? `Inne waluty: ${other.join(", ")}.` : "";
   }
 
   function renderCompare(data, error) {
-    if (error) return state($("compare"), "error", `Could not compare months: ${error.message || error}`);
-    $("compare-title").textContent = `${monthName(data.month_b, true)} against ${monthName(data.month_a, true)}`;
+    if (error) return state($("compare"), "error", `Nie udało się porównać miesięcy: ${error.message || error}`);
+    $("compare-title").textContent = `${cap(monthName(data.month_b))} wobec poprzedniego miesiąca`;
     const rows = data.categories.slice().sort((a, b) => money(a.change).v - money(b.change).v);
     table($("compare"), [
-      { label: "Category", value: (r) => r.category || "Uncategorized" },
+      { label: "Kategoria", value: (r) => r.category || "Bez kategorii" },
       { label: monthName(data.month_a, true), num: true, value: (r) => fmtExact(r.spent_a) },
       { label: monthName(data.month_b, true), num: true, value: (r) => fmtExact(r.spent_b) },
-      { label: "Change", num: true, value: (r) => fmtExact(r.change), tone: (r) => (money(r.change).v > 0 ? "neg" : "pos") },
-    ], rows, { empty: "No spending in either month." });
+      { label: "Zmiana", num: true, value: (r) => fmtExact(r.change), tone: (r) => (money(r.change).v > 0 ? "neg" : "pos") },
+    ], rows, { empty: "Brak wydatków w obu miesiącach." });
   }
 
   function categoryOptions(select, selected, extra) {
@@ -139,95 +141,168 @@
   function renderTx() {
     const q = $("tx-search").value.trim().toLowerCase(), cat = $("tx-category").value;
     const rows = S.tx.filter((t) => (!q || `${t.description} ${t.counterparty || ""}`.toLowerCase().includes(q)) && (cat === "" || (cat === "none" ? t.category_id === null : String(t.category_id) === cat)));
-    $("tx-count").textContent = `${rows.length} of ${S.tx.length} transactions in ${monthName(S.month)}.`;
+    $("tx-count").textContent = `${cap(monthName(S.month))}: ${rows.length} z ${S.tx.length} transakcji.`;
     table($("tx"), [
-      { label: "Date", value: (t) => dateText(t.date) },
-      { label: "Description", value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
-      { label: "Category", value: (t) => (t.internal_transfer ? "Own transfer" : t.category || "Uncategorized"), tone: (t) => (t.category ? "" : "muted") },
-      { label: "Amount", num: true, value: (t) => fmtExact(t.amount), tone: (t) => (money(t.amount).v > 0 ? "pos" : "") },
-    ], rows, { empty: "No transactions match." });
+      { label: "Data", value: (t) => dateText(t.date), tone: () => "nowrap" },
+      { label: "Opis", value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
+      { label: "Kategoria", value: (t) => (t.internal_transfer ? "Przelew własny" : t.category || "Bez kategorii"), tone: (t) => (t.category ? "" : "muted") },
+      { label: "Kwota", num: true, value: (t) => fmtExact(t.amount), tone: (t) => (money(t.amount).v > 0 ? "pos" : "") },
+    ], rows, { empty: "Brak pasujących transakcji." });
   }
+
+  const pending = new Map();
+  const draft = (id) => { if (!pending.has(id)) pending.set(id, { pick: false, category: "", rule: false }); return pending.get(id); };
+  let saving = false;
+  let lastPick = -1;
 
   function renderUncategorized() {
     const demo = S.src.mode === "demo";
-    $("unc-title").textContent = `${S.uncategorized.length} transactions to categorize`;
-    table($("unc"), [
-      { label: "Date", value: (t) => dateText(t.date) },
-      { label: "Description", value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
-      { label: "Amount", num: true, value: (t) => fmtExact(t.amount) },
-      { label: "Category", value: (t) => { const s = el("select", { id: `unc-cat-${t.id}`, "aria-label": "Category", disabled: demo }); categoryOptions(s, "", [["", "Choose…"]]); return s; } },
-      { label: "Save", value: (t) => el("span", { class: "row" }, [
-        el("label", { class: "row" }, [el("input", { type: "checkbox", id: `unc-rule-${t.id}`, disabled: demo }), "rule"]),
-        el("button", { type: "button", disabled: demo, text: "Save", onclick: () => saveCategory(t) }),
-      ]) },
-    ], S.uncategorized, { empty: "Everything has a category." });
+    const ids = new Set(S.uncategorized.map((t) => t.id));
+    for (const id of pending.keys()) if (!ids.has(id)) pending.delete(id);
+    $("unc-title").textContent = `Do przypisania: ${S.uncategorized.length}`;
+    if (!S.uncategorized.length) return state($("unc"), "empty", "Wszystkie transakcje mają kategorię.");
+    const off = demo || saving;
+    const ready = () => S.uncategorized.filter((t) => draft(t.id).category).length;
+    const picked = () => S.uncategorized.filter((t) => draft(t.id).pick);
+    const save = el("button", { type: "button", class: "primary", disabled: off, onclick: saveAll });
+    const count = () => { const n = ready(); save.textContent = `Zapisz zmiany (${n})`; save.disabled = off || !n; };
+    const all = el("input", { type: "checkbox", id: "unc-all", disabled: off, onchange: (e) => { for (const t of S.uncategorized) draft(t.id).pick = e.target.checked; lastPick = -1; sync(); } });
+    const bulk = el("select", { id: "unc-bulk", "aria-label": "Kategoria dla zaznaczonych", disabled: off });
+    categoryOptions(bulk, "", [["", "Kategoria dla zaznaczonych…"]]);
+    const apply = el("button", { type: "button", disabled: off, onclick: () => {
+      if (!bulk.value) return ($("unc-status").textContent = "Najpierw wybierz kategorię dla zaznaczonych.");
+      const rows = picked();
+      if (!rows.length) return ($("unc-status").textContent = "Najpierw zaznacz transakcje.");
+      for (const t of rows) Object.assign(draft(t.id), { category: bulk.value, pick: false });
+      $("unc-status").textContent = `Ustawiono kategorię dla ${rows.length} transakcji. Zapisz zmiany, żeby je utrwalić.`;
+      renderUncategorized();
+    } });
+    const info = el("span", { class: "note", "aria-live": "polite" });
+    const sync = () => {
+      const n = picked().length;
+      apply.textContent = n ? `Ustaw zaznaczonym (${n})` : "Ustaw zaznaczonym";
+      info.textContent = n ? `Zaznaczone: ${n}. Shift+klik zaznacza zakres.` : "Kliknij wiersz, żeby go zaznaczyć. Shift+klik zaznacza zakres.";
+      all.checked = n === S.uncategorized.length;
+      all.indeterminate = n > 0 && n < S.uncategorized.length;
+      trs.forEach((tr, i) => {
+        const d = draft(S.uncategorized[i].id);
+        tr.classList.toggle("picked", d.pick);
+        tr.classList.toggle("dirty", !!d.category);
+        tr.querySelector(`#unc-pick-${S.uncategorized[i].id}`).checked = d.pick;
+      });
+    };
+    let trs = [];
+    const pick = (i, value, range) => {
+      const [a, b] = range && lastPick >= 0 ? [Math.min(lastPick, i), Math.max(lastPick, i)] : [i, i];
+      for (let k = a; k <= b; k++) draft(S.uncategorized[k].id).pick = value;
+      lastPick = i;
+      sync();
+    };
+    const tools = el("div", { class: "toolbar" }, [el("div", { class: "row" }, [el("label", { class: "row check" }, [all, "Zaznacz wszystkie"]), bulk, apply, save]), info]);
+    const box = el("div");
+    table(box, [
+      { label: "Wybór", value: (t) => { const c = el("input", { type: "checkbox", id: `unc-pick-${t.id}`, "aria-label": "Zaznacz", disabled: off, onclick: (e) => { e.stopPropagation(); pick(S.uncategorized.indexOf(t), e.target.checked, e.shiftKey); } }); c.checked = draft(t.id).pick; return c; } },
+      { label: "Data", value: (t) => dateText(t.date), tone: () => "nowrap" },
+      { label: "Opis", value: (t) => el("span", {}, [t.description, t.counterparty ? el("span", { class: "note", text: ` · ${t.counterparty}` }) : null]) },
+      { label: "Kwota", num: true, value: (t) => fmtExact(t.amount) },
+      { label: "Kategoria", value: (t) => { const sel = el("select", { id: `unc-cat-${t.id}`, "aria-label": "Kategoria", disabled: off, onchange: (e) => { draft(t.id).category = e.target.value; count(); sync(); } }); categoryOptions(sel, draft(t.id).category, [["", "Wybierz…"]]); return sel; } },
+      { label: "Reguła", value: (t) => { const c = el("input", { type: "checkbox", id: `unc-rule-${t.id}`, disabled: off, onchange: (e) => { draft(t.id).rule = e.target.checked; } }); c.checked = draft(t.id).rule; return el("label", { class: "row" }, [c, "reguła"]); } },
+    ], S.uncategorized);
+    trs = [...box.querySelectorAll("tbody tr")];
+    trs.forEach((tr, i) => {
+      if (off) return;
+      tr.classList.add("pickable");
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest("select, input, label, button")) return;
+        if (e.shiftKey) e.preventDefault();
+        pick(i, !draft(S.uncategorized[i].id).pick, e.shiftKey);
+      });
+    });
+    $("unc").replaceChildren(tools, box);
+    count();
+    sync();
   }
 
-  async function saveCategory(t) {
-    const category = Number($(`unc-cat-${t.id}`).value);
-    if (!category) return ($("unc-status").textContent = "Choose a category first.");
-    $("unc-status").textContent = "Saving…";
-    try {
-      const r = await S.src.act("set_category", { transaction_id: t.id, category, create_rule: $(`unc-rule-${t.id}`).checked });
-      S.uncategorized = (await S.src.read("get_uncategorized", { limit: 500 })).transactions;
-      $("unc-status").textContent = `Saved. ${r.updated} other transactions were updated by rules.`;
-      renderUncategorized();
-      renderOverview();
-      updateTray();
-    } catch (error) {
-      $("unc-status").textContent = `Not saved: ${error.message || error}`;
+  async function saveAll() {
+    const rows = S.uncategorized.filter((t) => draft(t.id).category);
+    if (!rows.length || saving) return;
+    saving = true;
+    renderUncategorized();
+    let done = 0, updated = 0;
+    const failed = [];
+    for (const t of rows) {
+      const d = draft(t.id);
+      $("unc-status").textContent = `Zapisuję ${done + failed.length + 1} z ${rows.length}…`;
+      try {
+        const r = await S.src.act("set_category", { transaction_id: t.id, category: Number(d.category), create_rule: d.rule });
+        pending.delete(t.id);
+        done++;
+        updated += r.updated || 0;
+      } catch (error) {
+        failed.push(`${t.description}: ${error.message || error}`);
+      }
     }
+    try {
+      S.uncategorized = (await S.src.read("get_uncategorized", { limit: 500 })).transactions;
+    } catch (error) {
+      failed.push(`Odświeżenie listy: ${error.message || error}`);
+    }
+    saving = false;
+    $("unc-status").textContent = `Zapisano ${done} z ${rows.length}.` + (updated ? ` Reguły przypisały kategorię ${updated} innym transakcjom.` : "") + (failed.length ? ` Nie zapisano: ${failed.join("; ")}` : "");
+    renderUncategorized();
+    renderOverview();
+    updateTray();
   }
 
   function renderRules(data, error) {
-    if (error) return state($("rules"), "error", `Could not load rules: ${error.message || error}`);
+    if (error) return state($("rules"), "error", `Nie udało się wczytać reguł: ${error.message || error}`);
     const demo = S.src.mode === "demo";
     table($("rules"), [
-      { label: "When", value: (r) => `${r.field} contains “${r.pattern}”` },
-      { label: "Category", value: (r) => r.category },
-      { label: "Decision", value: (r) => el("span", { class: "row" }, [
-        el("button", { type: "button", class: "primary", disabled: demo, text: "Approve", onclick: () => review(r, true) }),
-        el("button", { type: "button", disabled: demo, text: "Reject", onclick: () => review(r, false) }),
+      { label: "Warunek", value: (r) => `${r.field === "counterparty" ? "Kontrahent" : "Opis"} zawiera „${r.pattern}”` },
+      { label: "Kategoria", value: (r) => r.category },
+      { label: "Decyzja", value: (r) => el("span", { class: "row" }, [
+        el("button", { type: "button", class: "primary", disabled: demo, text: "Zatwierdź", onclick: () => review(r, true) }),
+        el("button", { type: "button", disabled: demo, text: "Odrzuć", onclick: () => review(r, false) }),
       ]) },
-    ], data.rules, { empty: "No rules waiting for review." });
+    ], data.rules, { empty: "Brak reguł do oceny." });
   }
 
   async function review(rule, approve) {
-    $("rules-status").textContent = "Saving…";
+    $("rules-status").textContent = "Zapisuję…";
     try {
       const r = await S.src.act("review_rule", { rule_id: rule.id, approve });
-      $("rules-status").textContent = `Rule ${r.status}. ${r.updated} transactions updated.`;
+      $("rules-status").textContent = `${approve ? "Zatwierdzono" : "Odrzucono"} regułę. Zaktualizowane transakcje: ${r.updated}.`;
       renderRules(await S.src.read("list_proposed_rules", {}));
     } catch (error) {
-      $("rules-status").textContent = `Not saved: ${error.message || error}`;
+      $("rules-status").textContent = `Nie zapisano: ${error.message || error}`;
     }
   }
 
   function renderBudgets(data, error) {
-    if (error) return state($("budgets"), "error", `Could not load budgets: ${error.message || error}`);
+    if (error) return state($("budgets"), "error", `Nie udało się wczytać budżetów: ${error.message || error}`);
     const over = data.categories.filter((b) => money(b.remaining).v < 0).length;
-    $("budget-title").textContent = data.categories.length ? `${over} of ${data.categories.length} budgets over in ${monthName(data.month)}` : "Budgets";
-    if (!data.categories.length) return state($("budgets"), "empty", "No budgets set. Add them with finsync budget set.");
-    bars($("budgets"), data.categories.map((b) => ({ label: b.category, value: money(b.spent).v, mark: money(b.budget).v, over: money(b.remaining).v < 0, text: `${fmtExact(b.spent)} of ${fmtExact(b.budget)}` })));
+    $("budget-title").textContent = data.categories.length ? `${cap(monthName(data.month))}: przekroczone budżety ${over} z ${data.categories.length}` : "Budżety";
+    if (!data.categories.length) return state($("budgets"), "empty", "Brak budżetów. Dodaj je poleceniem finsync budget set.");
+    bars($("budgets"), data.categories.map((b) => ({ label: b.category, value: money(b.spent).v, mark: money(b.budget).v, over: money(b.remaining).v < 0, text: `${fmtExact(b.spent)} z ${fmtExact(b.budget)}` })));
   }
 
   function renderSync(data, error) {
-    if (error) return state($("sync"), "error", `Could not load sync status: ${error.message || error}`);
+    if (error) return state($("sync"), "error", `Nie udało się wczytać stanu synchronizacji: ${error.message || error}`);
     S.sync = data;
     const last = data.last_sync, consent = data.consent;
-    $("sync-title").textContent = consent ? (consent.expired ? `${consent.bank} access has expired` : `${consent.bank} access is valid for ${consent.days_left} more days`) : "No bank connected";
-    $("sync-sub").textContent = consent && (consent.expired || consent.expiring_soon) ? "Renew it with finsync connect to keep downloading transactions." : "";
+    $("sync-title").textContent = consent ? (consent.expired ? `Dostęp do ${consent.bank} wygasł` : `Dostęp do ${consent.bank} ważny jeszcze ${consent.days_left} dni`) : "Brak połączonego banku";
+    $("sync-sub").textContent = consent && (consent.expired || consent.expiring_soon) ? "Odnów go poleceniem finsync connect, żeby dalej pobierać transakcje." : "";
     tiles($("sync"), [
-      { label: "Last sync", value: last ? timeText(last.started_at) : "Never", note: last ? last.status : "" },
-      { label: "New transactions", value: last ? String(last.inserted) : "–", note: last ? `${last.fetched} downloaded` : "" },
-      { label: "Access valid until", value: consent ? dateText(consent.valid_until) : "–", tone: consent && consent.expiring_soon ? "neg" : "" },
+      { label: "Ostatnia synchronizacja", value: last ? timeText(last.started_at) : "Nigdy", note: last ? ({ success: "udana", failed: "nieudana" })[last.status] || last.status : "" },
+      { label: "Nowe transakcje", value: last ? String(last.inserted) : "–", note: last ? `pobrano: ${last.fetched}` : "" },
+      { label: "Dostęp ważny do", value: consent ? dateText(consent.valid_until) : "–", tone: consent && consent.expiring_soon ? "neg" : "" },
     ]);
     if (last && last.error) $("sync").append(el("p", { class: "state error", text: last.error }));
     table($("accesses"), [
-      { label: "Account", value: (a) => a.name },
-      { label: "Used today", num: true, value: (a) => String(a.used) },
-      { label: "Left today", num: true, value: (a) => String(a.remaining) },
-    ], data.accesses, { stack: false, empty: "No accounts yet." });
+      { label: "Konto", value: (a) => a.name },
+      { label: "Użyte dziś", num: true, value: (a) => String(a.used) },
+      { label: "Pozostało dziś", num: true, value: (a) => String(a.remaining) },
+    ], data.accesses, { stack: false, empty: "Brak kont." });
     notifyConsent();
   }
 
@@ -236,7 +311,7 @@
     const desktop = await Shell.use("desktop");
     if (!desktop || !desktop.tray) return;
     const n = S.uncategorized.length;
-    desktop.tray.set({ title: n ? `${n} to sort` : "finsync", toolTip: n ? `${n} transactions without a category` : "Everything is categorized" }).catch((e) => console.warn(e));
+    desktop.tray.set({ title: n ? `${n} do przypisania` : "finsync", toolTip: n ? `Transakcje bez kategorii: ${n}` : "Wszystko ma kategorię" }).catch((e) => console.warn(e));
   }
 
   async function notifyConsent() {
@@ -246,7 +321,7 @@
     if (!desktop || !desktop.notification) return;
     const key = `finsync-consent-${monthKey(new Date())}-${new Date().getDate()}`;
     try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch {}
-    const body = c.expired ? `${c.bank} access has expired. Run finsync connect to renew it.` : `${c.bank} access ends in ${c.days_left} days. Run finsync connect to renew it.`;
+    const body = c.expired ? `Dostęp do ${c.bank} wygasł. Odnów go poleceniem finsync connect.` : `Dostęp do ${c.bank} wygaśnie za ${c.days_left} dni. Odnów go poleceniem finsync connect.`;
     desktop.notification.show({ body }).catch((e) => console.warn(e));
   }
 
@@ -258,26 +333,50 @@
       const open = s === "installed" && desktop.install.open;
       if (!open && s !== "available") return (button.hidden = true);
       button.hidden = false;
-      button.textContent = open ? "Open app" : "Install as app";
+      button.textContent = open ? "Otwórz aplikację" : "Zainstaluj jako aplikację";
       button.onclick = () => desktop.install[open ? "open" : "request"]().then((r) => r !== "cancelled" && r !== "opened" && offer(r), console.error);
     };
     desktop.install.state().then(offer, () => {});
   }
 
-  function load() {
+  const loaded = new Set();
+
+  function loadTab(tab) {
     const src = S.src, m = S.month;
-    src.unwatchAll();
+    if (!src || loaded.has(tab)) return;
+    loaded.add(tab);
+    const needCategories = () => src.watch("list_categories", {}, (d) => { if (!d) return; S.categories = d.categories; categoryOptions($("tx-category"), $("tx-category").value, [["", "Wszystkie kategorie"], ["none", "Bez kategorii"]]); renderTx(); renderUncategorized(); });
+    const needUncategorized = () => src.watch("get_uncategorized", { limit: 500 }, (d, e) => { if (e) return state($("unc"), "error", `Nie udało się wczytać: ${e.message || e}`); S.uncategorized = d.transactions; renderUncategorized(); renderOverview(); updateTray(); });
+    const summary = (x) => src.watch("get_summary", { month: x }, (d, e) => { if (d) { S.summaries[x] = d; renderOverview(); } else if (x === m) state($("tiles"), "error", `Nie udało się wczytać podsumowania: ${e.message || e}`); else state($("trend"), "error", `Nie udało się wczytać trendu: ${e.message || e}`); });
+    if (tab === "overview") {
+      summary(m);
+      needUncategorized();
+      src.watch("get_spending_by_category", range(m), renderCategories);
+      const last = S.months.slice(-2);
+      src.watch("compare_months", { month_a: last[0], month_b: last[1] }, renderCompare);
+      for (const x of S.months.slice().reverse()) if (x !== m) summary(x);
+    } else if (tab === "transactions") {
+      needCategories();
+      src.watch("get_transactions", { ...range(m), limit: 500 }, (d, e) => { if (e) return state($("tx"), "error", `Nie udało się wczytać transakcji: ${e.message || e}`); S.tx = d.transactions; renderTx(); });
+    } else if (tab === "uncategorized") {
+      needCategories();
+      needUncategorized();
+    } else if (tab === "rules") {
+      src.watch("list_proposed_rules", {}, renderRules);
+    } else if (tab === "budgets") {
+      src.watch("get_budget_status", { month: m }, renderBudgets);
+    } else if (tab === "sync") {
+      src.watch("get_sync_status", {}, renderSync);
+    }
+  }
+
+  function load() {
+    S.src.unwatchAll();
+    loaded.clear();
     S.summaries = {};
-    for (const x of S.months) src.watch("get_summary", { month: x }, (d, e) => { if (d) { S.summaries[x] = d; renderOverview(); } else if (x === m) state($("tiles"), "error", `Could not load the summary: ${e.message || e}`); });
-    src.watch("get_spending_by_category", range(m), renderCategories);
-    src.watch("get_budget_status", { month: m }, renderBudgets);
-    src.watch("get_transactions", { ...range(m), limit: 500 }, (d, e) => { if (e) return state($("tx"), "error", `Could not load transactions: ${e.message || e}`); S.tx = d.transactions; renderTx(); });
-    const last = S.months.slice(-2);
-    src.watch("compare_months", { month_a: last[0], month_b: last[1] }, renderCompare);
-    src.watch("list_categories", {}, (d) => { if (!d) return; S.categories = d.categories; categoryOptions($("tx-category"), $("tx-category").value, [["", "All categories"], ["none", "Uncategorized"]]); renderTx(); renderUncategorized(); });
-    src.watch("get_uncategorized", { limit: 500 }, (d, e) => { if (e) return state($("unc"), "error", `Could not load: ${e.message || e}`); S.uncategorized = d.transactions; renderUncategorized(); renderOverview(); updateTray(); });
-    src.watch("list_proposed_rules", {}, renderRules);
-    src.watch("get_sync_status", {}, renderSync);
+    $("headline").textContent = "Wczytuję miesiąc…";
+    for (const id of ["tiles", "trend", "categories", "compare", "tx", "budgets"]) state($(id), "loading", "Wczytuję…");
+    loadTab(S.tab);
   }
 
   const chatTools = [
@@ -289,37 +388,62 @@
     { name: "list_categories", description: "All category names and ids.", inputSchema: { type: "object", properties: {} }, execute: () => S.src.read("list_categories", {}) },
   ];
 
-  async function start() {
-    try {
-      S.src = await Shell.connect({ server: SERVER, probe: { tool: "get_sync_status" }, demo: "demo-data.json" });
-    } catch (error) {
-      $("source").textContent = "No data";
-      return state($("tiles"), "error", `Could not load data: ${error.message || error}`);
-    }
-    const live = S.src.mode === "live";
-    $("source").textContent = live ? "Live data" : "Demo data";
+  function apply(src) {
+    S.src = src;
+    const live = src.mode === "live";
+    $("source").textContent = live ? "Prawdziwe dane" : "Dane demo";
     $("source").className = `badge ${live ? "live" : "demo"}`;
+    $("source").title = live ? "" : `Prawdziwe dane niedostępne: ${src.reason}`;
+    $("go-live").hidden = live || !String(src.reason).startsWith("cancelled");
     $("unc-demo").hidden = $("rules-demo").hidden = live;
-    const t = S.src.today;
+    const t = src.today;
     S.months = [5, 4, 3, 2, 1, 0].map((k) => monthKey(new Date(t.getFullYear(), t.getMonth() - k, 1)));
     S.month = S.months[5];
+    S.uncategorized = [];
+    S.tx = [];
+    $("subline").textContent = "";
+    for (const id of ["unc", "rules", "sync", "accesses"]) state($(id), "loading", "Wczytuję…");
     $("month").replaceChildren(...S.months.slice().reverse().map((x) => el("option", { value: x, text: monthName(x) })));
     $("month").value = S.month;
-    $("month").addEventListener("change", (e) => { S.month = e.target.value; load(); });
-    $("tx-search").addEventListener("input", renderTx);
-    $("tx-category").addEventListener("change", renderTx);
     load();
     const today = `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
     Shell.chat($("chat"), {
-      intro: live ? "Questions are answered from your finsync tools. Descriptions are already anonymized." : "Answers come from the demo data on this page.",
-      instructions: `You answer questions about the user's personal spending. Today is ${today}. Use the tools; amounts are strings like "455.50 PLN" and expenses are positive "spent" values. Answer briefly in the user's language, with exact figures.`,
+      intro: live ? "Odpowiedzi powstają z narzędzi finsync. Opisy są już zanonimizowane." : "Odpowiedzi powstają z danych demo na tej stronie.",
+      instructions: `You answer questions about the user's personal spending. Today is ${today}. Use the tools; amounts are strings like "455.50 PLN" and expenses are positive "spent" values. Answer briefly in Polish, with exact figures.`,
       tools: chatTools,
+      labels: { title: "Zapytaj Claude", placeholder: "Zapytaj o swoje wydatki", question: "Pytanie", ask: "Zapytaj", thinking: "Myślę…", limited: "Za dużo pytań naraz. Spróbuj za minutę.", failed: "Brak odpowiedzi:" },
     });
+  }
+
+  const connect = () => Shell.connect({ server: SERVER, probe: { tool: "get_sync_status" }, demo: "demo-data.json" });
+
+  async function start() {
+    $("month").addEventListener("change", (e) => { S.month = e.target.value; load(); });
+    $("tx-search").addEventListener("input", renderTx);
+    $("tx-category").addEventListener("change", renderTx);
+    $("go-live").addEventListener("click", async () => {
+      $("go-live").disabled = true;
+      $("go-live").textContent = "Łączenie…";
+      try {
+        const src = await connect();
+        if (src.mode === "live") apply(src);
+        else $("source").title = `Prawdziwe dane niedostępne: ${src.reason}`;
+      } finally {
+        $("go-live").disabled = false;
+        $("go-live").textContent = "Wczytaj prawdziwe dane";
+      }
+    });
+    try {
+      apply(await connect());
+    } catch (error) {
+      $("source").textContent = "Brak danych";
+      return state($("tiles"), "error", `Nie udało się wczytać danych: ${error.message || error}`);
+    }
     offerInstall();
   }
 
-  for (const id of ["tiles", "trend", "categories", "compare", "tx", "unc", "rules", "budgets", "sync", "accesses"]) state($(id), "loading", "Loading…");
-  Shell.router(TABS, () => {});
+  for (const id of ["tiles", "trend", "categories", "compare", "tx", "unc", "rules", "budgets", "sync", "accesses"]) state($(id), "loading", "Wczytuję…");
+  Shell.router(TABS, (id) => { S.tab = id; loadTab(id); });
   start();
 }
 </script>

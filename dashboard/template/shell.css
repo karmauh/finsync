@@ -75,3 +75,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 @media(max-width:900px){.frame{grid-template-columns:minmax(0,1fr)}.chat{position:static;max-height:none;border-left:0;border-top:1px solid var(--line);padding:24px 0 0}.log{max-height:420px;min-height:0}}
 @media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar i{grid-column:1/-1;grid-row:2}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:no-preference){.bar i s{transition:width .4s ease}}
+.nowrap{white-space:nowrap}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
+label.check{gap:10px;min-height:44px;cursor:pointer;font-weight:500}
+.toolbar{position:sticky;top:0;z-index:2;display:grid;gap:6px;padding:12px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+tr.pickable{cursor:pointer;user-select:none}
+tr.pickable:hover,tr.pickable:hover td{background:var(--soft)}
+tr.picked,tr.picked td,tr.picked:hover td{background:var(--accent-soft)}
+tr.dirty td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+tr.pickable select{cursor:pointer}
+@media(max-width:600px){tr.dirty{box-shadow:inset 3px 0 0 var(--accent);padding-inline-start:10px}tr.dirty td:first-child{box-shadow:none}}
